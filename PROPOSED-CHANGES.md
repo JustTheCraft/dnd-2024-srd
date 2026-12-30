@@ -14,7 +14,20 @@ _No proposals yet._
 _No proposals yet._
 
 ## Classes & Subclasses
-_No proposals yet._
+
+These are proposals only, and nothing is locked in.
+
+### Scrap the Ranger (proposed Dec 30, 2026)
+- Remove the Ranger class entirely, and nothing replaces it.
+- Its features, subclasses and mechanics get cut up and repurposed elsewhere in the system. Where each piece goes is still to be decided.
+
+### Scrap the Barbarian (proposed Dec 30, 2026)
+- Remove the Barbarian class entirely, and nothing replaces it.
+- Its features, such as Rage, subclasses and mechanics get cut up and redistributed elsewhere. Where each piece goes is still to be decided.
+
+### Fold the Paladin into the Cleric (proposed Dec 30, 2026)
+- Remove the Paladin as its own class.
+- The Cleric absorbs its features, subclasses and mechanics, such as Lay on Hands, Divine Smite, Auras and Oaths.
 
 ## Species & Backgrounds
 _No proposals yet._
