@@ -29,6 +29,18 @@ These are proposals only, and nothing is locked in.
 - Remove the Bard class entirely, and nothing replaces it.
 - Its features (such as Bardic Inspiration), subclasses and mechanics get cut up and repurposed elsewhere in the system. Where each piece goes is still to be decided.
 
+### Fold the Wizard into the Sorcerer; spellbook becomes a ritual book (proposed Dec 30, 2026, still being considered)
+- Chop up the Wizard class and make the Sorcerer the default mage class.
+- Repurpose the Wizard's spellbook as a ritual book with much more ritual freedom. The ritual spell list could be greatly expanded, or any spell could be cast as a ritual.
+- Rituals take about an hour and carry a real cost, so there's a tradeoff.
+- Ritual Caster moves from a General feat to a class feat for the Sorcerer (and possibly the Wizard). It lets you collect spells and scribe them into your book to ritual cast later.
+- Flags to work out:
+  - Do rituals cost gold, take time only, or both? How long, and how much?
+  - How far does the ritual list expand: a bigger list, or any spell at all?
+  - How does scribing work: how you find spells, what copying costs and how long it takes, and whether there's a limit on book size?
+  - Does a ritual cost mana, or is the time and gold the whole cost?
+  - Which Wizard features and subclasses go to the Sorcerer, and which get repurposed elsewhere?
+
 ### Fold the Paladin into the Cleric (proposed Dec 30, 2026)
 - Remove the Paladin as its own class.
 - The Cleric absorbs its features, subclasses and mechanics, such as Lay on Hands, Divine Smite, Auras and Oaths.
