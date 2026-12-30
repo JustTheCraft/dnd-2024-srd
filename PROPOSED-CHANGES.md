@@ -20,16 +20,13 @@ The game keeps six abilities, but renames and refocuses them:
 | Strength | Might |
 | Dexterity | Agility |
 | Constitution | Endurance |
-| Intelligence | Magic or Arcana (name TBD) |
+| Intelligence | Arcana |
 | Wisdom | Faith |
 | Charisma | Presence |
 
-- The Arcana skill is removed. Magical knowledge and proficiency are now covered by the Magic/Arcana ability itself.
-- Flags to work out:
-  - Final name: Magic or Arcana?
-  - Where Intelligence's other skills go (History, Investigation, Nature, Religion). Religion may fit better under Faith.
-  - Which skills Wisdom's old role covers now (Perception, Insight, Survival, Medicine, Animal Handling) and whether they stay under Faith.
-  - Which ability each class uses for spellcasting and mana under the new names.
+- The Arcana skill is removed. Magical knowledge and proficiency are now covered by the Arcana ability itself.
+- To-do: every skill needs to be reassigned or redesigned for the new abilities. That includes where Intelligence's old skills (History, Investigation, Nature, Religion) and Wisdom's old skills (Perception, Insight, Survival, Medicine, Animal Handling) end up.
+- Flag: which ability each class uses for spellcasting and mana under the new names.
 
 ## Classes & Subclasses
 
