@@ -25,6 +25,10 @@ These are proposals only, and nothing is locked in.
 - Remove the Barbarian class entirely, and nothing replaces it.
 - Its features, such as Rage, subclasses and mechanics get cut up and redistributed elsewhere. Where each piece goes is still to be decided.
 
+### Scrap the Bard (proposed Dec 30, 2026)
+- Remove the Bard class entirely, and nothing replaces it.
+- Its features (such as Bardic Inspiration), subclasses and mechanics get cut up and repurposed elsewhere in the system. Where each piece goes is still to be decided.
+
 ### Fold the Paladin into the Cleric (proposed Dec 30, 2026)
 - Remove the Paladin as its own class.
 - The Cleric absorbs its features, subclasses and mechanics, such as Lay on Hands, Divine Smite, Auras and Oaths.
