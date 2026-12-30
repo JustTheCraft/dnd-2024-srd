@@ -60,7 +60,7 @@ Full caster mana by character level (draft):
 
 Levels 1–18 match the standard full-caster slot table. At 19 and 20, the usual extra 6th- and 7th-level slots are each replaced with a 10th-level slot (+10 mana apiece).
 
-Open questions:
+Open questions (flagged to revisit during class changes):
 - Should 6th-level and higher spells be limited to once each per long rest, like the slot table does now? Without a limit, a 17th-level caster could cast seven 9th-level spells.
 - Should levels 19 and 20 each add a 10th-level slot, or should level 20 keep its normal 7th-level slot (93 mana)?
 - How do half casters (Paladin, Ranger) and Warlocks convert?
