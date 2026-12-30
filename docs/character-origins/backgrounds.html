@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Backgrounds · SRD 5.2.1</title>
 <link rel="stylesheet" href="../assets/style.css">
-<script>window.INDEX_DATA = [{"name": "Acolyte", "url": "character-origins/acolyte.html", "abilities": ["Intelligence", "Wisdom", "Charisma"], "feat": "Magic Initiate (Cleric)", "skills": "Insight and Religion"}, {"name": "Criminal", "url": "character-origins/criminal.html", "abilities": ["Dexterity", "Constitution", "Intelligence"], "feat": "Alert", "skills": "Sleight of Hand and Stealth"}, {"name": "Sage", "url": "character-origins/sage.html", "abilities": ["Constitution", "Intelligence", "Wisdom"], "feat": "Magic Initiate (Wizard)", "skills": "Arcana and History"}, {"name": "Soldier", "url": "character-origins/soldier.html", "abilities": ["Strength", "Dexterity", "Constitution"], "feat": "Savage Attacker", "skills": "Athletics and Intimidation"}]; window.INDEX_COLS = ["name", "abilities", "skills", "feat"];</script>
+
 </head>
 <body>
 <header class="top">
@@ -40,12 +40,15 @@
 <main>
 <nav class="crumbs"><a href="../index.html">Home</a> <span>›</span> <a href="../character-origins/index.html">Character Origins</a> <span>›</span> <a href="../character-origins/backgrounds.html">Backgrounds</a></nav>
 <h1>Backgrounds</h1>
-<div class="filters" id="filters"><label>Search <input type="search" data-filter="q" placeholder="Name"></label><label>Ability Score <select data-filter="abilities"><option value="">Any</option><option value="Charisma">Charisma</option><option value="Constitution">Constitution</option><option value="Dexterity">Dexterity</option><option value="Intelligence">Intelligence</option><option value="Strength">Strength</option><option value="Wisdom">Wisdom</option></select></label><label>Skill <select data-filter="skills"><option value="">Any</option><option value="Arcana">Arcana</option><option value="Athletics">Athletics</option><option value="History">History</option><option value="Insight">Insight</option><option value="Intimidation">Intimidation</option><option value="Religion">Religion</option><option value="Sleight of Hand">Sleight of Hand</option><option value="Stealth">Stealth</option></select></label><label>Origin Feat <select data-filter="feat"><option value="">Any</option><option value="Alert">Alert</option><option value="Magic Initiate (Cleric)">Magic Initiate (Cleric)</option><option value="Magic Initiate (Wizard)">Magic Initiate (Wizard)</option><option value="Savage Attacker">Savage Attacker</option></select></label></div>
-<p id="count"></p>
-<div class="table-wrap"><table id="index-table" class="index">
-<thead><tr><th data-key="name">Name</th><th data-key="abilities">Ability Scores</th><th data-key="skills">Skill Proficiencies</th><th data-key="feat">Origin Feat</th></tr></thead>
+
+<div class="filters" id="filters"><label>Search <input type="search" data-filter="q" placeholder="Name"></label><label>Ability Score <select data-filter="abilities"><option value="">Any</option><option value="Charisma">Charisma</option><option value="Constitution">Constitution</option><option value="Dexterity">Dexterity</option><option value="Intelligence">Intelligence</option><option value="Strength">Strength</option><option value="Wisdom">Wisdom</option></select></label><label>Skill <select data-filter="skills"><option value="">Any</option><option value="Arcana">Arcana</option><option value="Athletics">Athletics</option><option value="History">History</option><option value="Insight">Insight</option><option value="Intimidation">Intimidation</option><option value="Religion">Religion</option><option value="Sleight of Hand">Sleight of Hand</option><option value="Stealth">Stealth</option></select></label><label>Origin Feat <select data-filter="feat"><option value="">Any</option><option value="Alert">Alert</option><option value="Magic Initiate (Cleric)">Magic Initiate (Cleric)</option><option value="Magic Initiate (Wizard)">Magic Initiate (Wizard)</option><option value="Savage Attacker">Savage Attacker</option></select></label><button id="reset-filters" type="button">Clear filters</button></div>
+<p id="count" aria-live="polite"></p>
+<div class="table-wrap"><table id="index-table" class="index" data-src="../assets/data/backgrounds.json">
+<thead><tr><th data-key="name" tabindex="0">Name</th><th data-key="abilities" tabindex="0">Ability Scores</th><th data-key="skills" tabindex="0">Skill Proficiencies</th><th data-key="feat" tabindex="0">Origin Feat</th></tr></thead>
 <tbody></tbody>
 </table></div>
+<noscript><ul><li><a href="../character-origins/acolyte.html">Acolyte</a></li><li><a href="../character-origins/criminal.html">Criminal</a></li><li><a href="../character-origins/sage.html">Sage</a></li><li><a href="../character-origins/soldier.html">Soldier</a></li></ul></noscript>
+<script>window.INDEX_COLS = ["name", "abilities", "skills", "feat"];</script>
 <script src="../assets/index.js"></script>
 
 </main>

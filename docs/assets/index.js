@@ -1,6 +1,6 @@
 
 (function(){
-  const data = window.INDEX_DATA || [];
+  let data = window.INDEX_DATA || [];
   const cols = window.INDEX_COLS || [];
   const tbody = document.querySelector('#index-table tbody');
   const count = document.getElementById('count');
@@ -60,7 +60,7 @@
     tbody.innerHTML = rows.map(r => '<tr>' + cols.map(k => {
       const text = val(r,k);
       if (k === 'name') {
-        const href = r.url.split('/').slice(1).join('/');
+        const href = '../' + r.url;
         return '<td><a href="' + href + '">' + text.replace(/</g,'&lt;') + '</a></td>';
       }
       return '<td>' + text.replace(/</g,'&lt;') + '</td>';
@@ -73,5 +73,16 @@
     if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = 1; }
     render();
   }));
-  render();
+  const reset = document.getElementById('reset-filters');
+  if (reset) reset.addEventListener('click', () => {
+    document.querySelectorAll('[data-filter]').forEach(f => f.value = '');
+    render();
+  });
+  document.querySelectorAll('#index-table th').forEach(th => th.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); th.click(); }
+  }));
+  fetch(document.getElementById('index-table').getAttribute('data-src'))
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(d => { data = d; render(); })
+    .catch(e => { count.textContent = 'Unable to load index: ' + e.message; });
 })();

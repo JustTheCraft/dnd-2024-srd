@@ -3,7 +3,10 @@
 [data-theme="dark"] { --bg:#161412; --fg:#ece7df; --muted:#b7afa3; --card:#211e1b; --line:#3a342c; --accent:#e0a070; --link:#f0b27a; --side:#1d1a17; --th:#2a2520; }
 * { box-sizing: border-box; }
 body { margin:0; font-family: Georgia, "Times New Roman", serif; background:var(--bg); color:var(--fg); line-height:1.55; }
-a { color: var(--link); }
+a { color: var(--link); text-underline-offset: .12em; }
+.sidenav a { padding: .3rem .4rem; }
+table { font-family: system-ui, sans-serif; }
+.toc summary { cursor: pointer; }
 .top { display:flex; gap:.6rem; align-items:center; padding:.6rem .8rem; border-bottom:1px solid var(--line); background:var(--card); position:sticky; top:0; z-index:5; }
 .brand { font-weight:bold; text-decoration:none; color:var(--fg); }
 .search { flex:1; }
@@ -20,7 +23,9 @@ h1,h2,h3,h4,h5 { line-height:1.25; }
 table { border-collapse: collapse; width:100%; background:var(--card); font-size:.95rem; }
 th, td { border:1px solid var(--line); padding:.28rem .45rem; vertical-align:top; text-align:left; }
 th { background:var(--th); }
+.index th { cursor:pointer; }
 td.num, th.group { text-align:center; }
+tr.footnote td { font-size: .88em; }
 tr.category th { text-align:left; font-style:italic; }
 .table-title { font-weight:bold; margin:.6rem 0 .2rem; }
 .sidebar-note { border-left:4px solid var(--accent); background:var(--card); padding:.4rem .8rem; margin:1rem 0; }
