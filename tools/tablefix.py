@@ -65,8 +65,95 @@ def merge_table_continuations(blocks):
         out.append(b)
     return out
 
+def apply_verified_corrections(blocks):
+    """Corrections confirmed against the rendered PDF during the second pass."""
+    import copy
+
+    def cell(text):
+        return {'text': text, 'italic': False, 'fonts': []}
+
+    def header(label, start, columns):
+        top = [label if i == 0 else '' for i in range(len(columns) + start)]
+        top[start] = label
+        return [
+            {'cells': [cell(t) for t in top], 'header': True, 'span': {'start': start, 'count': len(columns)}},
+            {'cells': [cell('')] * start + [cell(c) for c in columns], 'header': True},
+        ]
+
+    footnotes = {
+        (20, 'Rare Languages'): ['*Primordial includes the Aquan, Auran, Ignan, and Terran dialects. Creatures that know one of these dialects can communicate with those that know a different one.'],
+        (192, 'Travel Terrain'): ['*Appropriate equipment (such as skis) is necessary to keep up a Fast pace in Arctic terrain.', '†Characters’ rate of travel while waterborne depends on the vehicle carrying them; see “Vehicles.”'],
+        (206, 'Magic Item Rarities and Values'): ['*Halve the value for a consumable item other than a Spell Scroll. The value of a Spell Scroll is double what it costs to scribe the scroll (as specified in the “Scribing Spell Scrolls” section of “Equipment”).'],
+        (207, 'Magic Item Crafting Time and Cost'): ['*The time and cost are halved for a consumable item other than a Spell Scroll, whose crafting time and cost are given in “Equipment.”'],
+        (217, 'Deck of Illusions'): ['*Stat blocks for these creatures (except the card drawer) appear in “Monsters.”'],
+    }
+
+    out = []
+    for b in blocks:
+        if b['type'] != 'table':
+            out.append(b)
+            continue
+        key = (b['page'], b.get('title'))
+        if b['page'] == 212 and b.get('title') in ('Rust Bag of Tricks', 'Tan Bag of Tricks'):
+            # These fragments are restored together with the Gray Bag of Tricks table.
+            continue
+        if key in footnotes:
+            if not any(c['text'].startswith('*') for c in b['rows'][-1]['cells']):
+                raise ValueError(f'Expected footnote in {key}')
+            b['rows'].pop()
+            for note in footnotes[key]:
+                b['rows'].append({'cells': [cell(note)] + [cell('') for _ in b['rows'][0]['cells'][1:]],
+                                  'header': False, 'footnote': True})
+        if key == (12, 'Travel Pace'):
+            h = header('Distance Traveled Per …', 1, ['Minute', 'Hour', 'Day'])
+            h[0]['cells'][0] = cell('Pace')
+            b['rows'][:1] = h
+        elif key == (202, 'XP Budget per Character'):
+            h = header('Encounter Difficulty', 1, ['Low', 'Moderate', 'High'])
+            h[0]['cells'][0] = cell('Party’s Level')
+            b['rows'][:1] = h
+        elif key == (26, 'Spell Slots per Spell Level'):
+            b['title'] = 'Multiclass Spellcaster: Spell Slots per Spell Level'
+        elif key == (120, 'Temperature'):
+            other = copy.deepcopy(b)
+            b['rows'] = [dict(r, cells=r['cells'][:2]) for r in b['rows']]
+            other['title'] = 'Wind'
+            other['rows'] = [dict(r, cells=r['cells'][3:5]) for r in other['rows'] if any(c['text'] for c in r['cells'][3:5])]
+            b['panels'] = other['panels'] = 1
+            out.extend([b, other])
+            continue
+        elif key == (212, 'Gray Bag of Tricks'):
+            pairs = [
+                ('Gray Bag of Tricks', [1, 1], [('Weasel','Panther'),('Giant Rat','Giant Badger'),('Badger','Dire Wolf'),('Boar','Giant Elk')]),
+                ('Rust Bag of Tricks', None, [('Rat','Giant Goat'),('Owl','Giant Boar'),('Mastiff','Lion'),('Goat','Brown Bear')]),
+                ('Tan Bag of Tricks', None, [('Jackal','Black Bear'),('Ape','Giant Weasel'),('Baboon','Giant Hyena'),('Axe Beak','Tiger')]),
+            ]
+            for title, _, data in pairs:
+                t = copy.deepcopy(b)
+                t['title'] = title
+                rows = [['1d8', 'Creature'], [''][:0]]
+                t['panels'] = 1
+                vals = [['1d8', 'Creature'] for _ in range(1)]
+                for i, (left, right) in enumerate(data):
+                    vals.append([str(i + 1), left])
+                for i, (left, right) in enumerate(data):
+                    vals.append([str(i + 5), right])
+                t['rows'] = [{'cells': [cell(c) for c in row], 'header': i == 0} for i, row in enumerate(vals)]
+                out.append(t)
+            continue
+        # Remove entirely empty trailing columns left by unused side panels.
+        while b['rows'] and len(b['rows'][0]['cells']) > 1 and not any(r.get('span') for r in b['rows']):
+            if all(not r['cells'][-1]['text'] for r in b['rows']):
+                for r in b['rows']:
+                    r['cells'].pop()
+            else:
+                break
+        out.append(b)
+    return out
+
 def fix_tables(blocks):
     blocks = fix_category_rows(blocks)
     blocks = split_header_lines(blocks)
     blocks = merge_table_continuations(blocks)
+    blocks = apply_verified_corrections(blocks)
     return blocks

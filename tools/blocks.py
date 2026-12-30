@@ -1,7 +1,8 @@
 
 """Turn the reading-order flow into structured blocks (headings, paragraphs, lists, tables...)."""
 import re, sys
-sys.path.insert(0, '/workspace/dnd-2024-srd/tools')
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pymupdf, pdfplumber
 from flow import page_items, line_runs, PDF
 from cells import cell_text

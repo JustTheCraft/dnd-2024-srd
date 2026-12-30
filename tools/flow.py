@@ -1,13 +1,13 @@
 
 """Build the reading-order stream of blocks from the PDF."""
-import sys
-sys.path.insert(0, '/workspace/dnd-2024-srd/tools')
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pymupdf, pdfplumber
 from lines import get_lines
 from tables import shaded_rects, drop_sidebars, make_bands, cluster_tables, group_panels
 from cells import page_words, reconstruct_group, cell_text
 
-ROOT = '/workspace/dnd-2024-srd'
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PDF = ROOT + '/srd-5.2.1.pdf'
 
 def inside(ln_or_w, box, pad=2):

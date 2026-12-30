@@ -103,7 +103,7 @@ def rel(from_path, to_path):
 def render_runs(runs, linker, self_url):
     parts = []
     for text, style in runs:
-        t = linker.link(text, self_url) if linker else esc(text)
+        t = linker.link(text, self_url, italic=('i' in style)) if linker else esc(text)
         if style == 'b':
             t = f'<strong>{t}</strong>'
         elif style == 'i':
@@ -114,6 +114,15 @@ def render_runs(runs, linker, self_url):
     return ''.join(parts)
 
 def render_table(b, linker, self_url):
+    # Remove empty separator columns between side-by-side panels for display.
+    if b.get('panels', 1) > 1 and b['rows']:
+        drop = []
+        for ci in range(len(b['rows'][0]['cells'])):
+            if all(ci < len(r['cells']) and not r['cells'][ci]['text'] for r in b['rows']):
+                drop.append(ci)
+        if drop and not any(r.get('span') for r in b['rows']):
+            b = dict(b)
+            b['rows'] = [dict(r, cells=[cell for ci, cell in enumerate(r['cells']) if ci not in drop]) for r in b['rows']]
     title = b.get('title')
     rows = b['rows']
     out = ['<div class="table-wrap">']
@@ -158,11 +167,14 @@ def render_table(b, linker, self_url):
         if not body_open:
             out.append('<tbody>')
             body_open = True
-        if r.get('category'):
+        if r.get('footnote'):
+            out.append(f'<tr class="footnote"><td colspan="{len(cells)}">{linker.link(cells[0]["text"], self_url)}</td></tr>')
+        elif r.get('category'):
             label = next((c['text'] for c in cells if c['text']), '')
             out.append(f'<tr class="category"><th colspan="{len(cells)}">{esc(label)}</th></tr>')
         else:
-            out.append('<tr>')
+            anchor = f' id="{r["anchor"]}"' if r.get('anchor') else ''
+            out.append(f'<tr{anchor}>')
             for c in cells:
                 cls = ' class="num"' if re.fullmatch(r'[+\-−]?\d[\d,.]*|—|–|-', c['text'] or '') else ''
                 txt = linker.link(c['text'], self_url) if c['text'] else ''
@@ -226,7 +238,12 @@ class Linker:
         if names:
             self.pattern = re.compile(r'(?<![\w’\'])(' + '|'.join(re.escape(n) for n in names) + r')(?![\w’\'])')
 
-    def link(self, text, self_url):
+    def link(self, text, self_url, italic=False):
+        if italic and text:
+            amb = getattr(self, 'ambiguous', {})
+            stripped = text.strip()
+            if stripped in amb and amb[stripped]['url'] != self_url:
+                return esc(text[:len(text)-len(text.lstrip())]) + '<a class="xref" href="' + esc(rel(self_url, amb[stripped]['url'])) + '">' + esc(stripped) + '</a>' + esc(text[len(text.rstrip()):])
         if not text or not self.pattern:
             return esc(text)
         out = []
@@ -235,7 +252,7 @@ class Linker:
             name = m.group(1)
             target = self.entries[name]
             out.append(esc(text[pos:m.start()]))
-            if target['url'] == self_url or target.get('anchor_page') == self_url and False:
+            if target['url'].split('#')[0] == self_url.split('#')[0]:
                 out.append(esc(name))
             elif target['url'].split('#')[0] == self_url.split('#')[0] and target['url'] == self_url:
                 out.append(esc(name))
@@ -519,7 +536,10 @@ def main():
 
     # Build link index
     entries = {}
+    ambiguous = {}
     def add_entry(name, url, kind):
+        if kind == 'spell' and name in STOP_SINGLE and name not in ambiguous:
+            ambiguous[name] = {'url': url, 'kind': kind}
         name = name.strip()
         if not acceptable_name(name, kind):
             return
@@ -547,7 +567,46 @@ def main():
             if base in CONDITIONS:
                 entries[base] = {'url': p['path'], 'kind': 'condition'}
 
+    # Equipment descriptions and equipment listed in tables.
+    for p in section_pages.get('equipment', []):
+        used = set()
+        def walk(bs):
+            for b in bs:
+                if b['type'] == 'heading':
+                    base = slugify(b['text'])
+                    hid = base
+                    k = 2
+                    while hid in used:
+                        hid = f'{base}-{k}'
+                        k += 1
+                    used.add(hid)
+                    if b['level'] in (2, 3, 4) and b['text'] not in ('Time', 'Spellcasting', 'Cantrips', 'Magic Items', 'Properties', 'Attunement', 'Tools'):
+                        add_entry(b['text'], p['path'] + '#' + hid, 'equipment')
+                elif b['type'] == 'sidebar':
+                    walk(b['blocks'])
+                elif b['type'] == 'table' and b['rows']:
+                    first = b['rows'][0]['cells'][0]['text']
+                    if first in ('Name', 'Item', 'Armor', 'Tool', 'Mount', 'Vehicle', 'Saddle'):
+                        for r in b['rows']:
+                            if r.get('header') or r.get('category'):
+                                continue
+                            name = r['cells'][0]['text'].strip()
+                            if name and len(name) < 45 and name not in ('Book', 'Chain', 'Club', 'Net'):
+                                anchor = 'item-' + slugify(name)
+                                r['anchor'] = anchor
+                                add_entry(name, p['path'] + '#' + anchor, 'equipment')
+        walk(p['blocks'])
+
+    for _, slug, label in CHAPTERS:
+        if ' ' in label:
+            add_entry(label, slug + '/index.html', 'chapter')
+    for name, target in list(entries.items()):
+        if target['kind'] in ('class', 'monster', 'equipment') and len(name) >= 4:
+            plural = name[:-1] + 'ies' if name.endswith('y') and name[-2:-1] not in 'aeiou' else name + 's'
+            if plural not in entries:
+                entries[plural] = dict(target)
     linker = Linker(entries)
+    linker.ambiguous = ambiguous
 
     # metadata extraction
     def plain_blocks(p):
@@ -611,14 +670,17 @@ def main():
             backgrounds.append({'name': p['title'], 'url': p['path'], 'abilities': [a.strip() for a in abilities.split(',') if a.strip()], 'feat': feat, 'skills': skills})
         elif p['entry_kind'] == 'magic-item':
             first = paras[0] if paras else ''
-            typ = first.split(',')[0].strip() if first else ''
-            rarity = ''
-            for rname in ['Common', 'Uncommon', 'Rare', 'Very Rare', 'Legendary', 'Artifact', 'Rarity Varies']:
-                if rname in first:
-                    rarity = rname
-                    break
-            attune = 'Requires Attunement' in first
-            items.append({'name': p['title'], 'url': p['path'], 'type': typ, 'rarity': rarity, 'attunement': attune, 'line': first[:180]})
+            tm = re.match(r'Wondrous Item|Armor|Potion|Ring|Rod|Scroll|Staff|Wand|Weapon', first)
+            typ = tm.group(0) if tm else first.split(',')[0].strip()
+            first_block = next((x for x in p['blocks'] if x['type'] == 'p'), None)
+            header = ''.join(t for t, st in first_block['runs'] if st == 'i').strip() if first_block else ''
+            header = header or first
+            mr = re.search(r'Rarity Varies|Very Rare|Uncommon|Common|Rare|Legendary|Artifact', header)
+            rarity = mr.group(0) if mr else ''
+            if re.search(r'(?:Common|Rare|Legendary).*?\bor\b.*?(?:Common|Rare|Legendary)', header):
+                rarity = 'Rarity Varies'
+            attune = 'Requires Attunement' in header
+            items.append({'name': p['title'], 'url': p['path'], 'type': typ, 'rarity': rarity, 'attunement': attune})
         elif p['entry_kind'] == 'monster':
             first = paras[0] if paras else ''
             size = ''
@@ -725,7 +787,7 @@ def main():
             ids[id(h)] = hid
             lvl = h['level'] if isinstance(h['level'], int) else 3
             items.append(f'<li class="lvl-{lvl}"><a href="#{hid}">{esc(h["text"])}</a></li>')
-        return '<nav class="toc"><strong>On this page</strong><ul>' + ''.join(items) + '</ul></nav>', ids
+        return ('<nav class="toc"><details' + (' open' if len(heads) <= 8 else '') + '><summary><strong>On this page</strong></summary><ul>' + ''.join(items) + '</ul></details></nav>'), ids
 
     # heading ids also for entry title
     for p in pages:
@@ -751,20 +813,39 @@ def main():
 
     # indexes
     def write_index(path, title, data, columns, filters, crumbs):
-        cols = ''.join(f'<th data-key="{k}">{esc(lbl)}</th>' for k, lbl in columns)
+        cols = ''.join(f'<th data-key="{k}" tabindex="0">{esc(lbl)}</th>' for k, lbl in columns)
         filt = ''.join(filters)
-        body = f'''<h1>{esc(title)}</h1>
-<div class="filters" id="filters">{filt}</div>
-<p id="count"></p>
-<div class="table-wrap"><table id="index-table" class="index">
+        key = slugify(title)
+        os.makedirs(os.path.join(OUT, 'assets', 'data'), exist_ok=True)
+        with open(os.path.join(OUT, 'assets', 'data', key + '.json'), 'w') as f:
+            json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+        existing = os.path.join(OUT, path)
+        overview = ''
+        if os.path.exists(existing) and path.endswith('/index.html'):
+            overview_path = path[:-len('index.html')] + 'overview.html'
+            with open(existing) as f:
+                old = f.read()
+            with open(os.path.join(OUT, overview_path), 'w') as f:
+                f.write(old)
+            overview = f'<p class="section-link"><a href="overview.html">{esc(title)} chapter contents and sections</a></p>'
+        fallback = '<noscript><ul>' + ''.join(
+            f'<li><a href="{rel(path, row["url"])}">{esc(row["name"])}</a></li>' for row in data
+        ) + '</ul></noscript>'
+        body = f"""<h1>{esc(title)}</h1>
+{overview}
+<div class="filters" id="filters">{filt}<button id="reset-filters" type="button">Clear filters</button></div>
+<p id="count" aria-live="polite"></p>
+<div class="table-wrap"><table id="index-table" class="index" data-src="{rel(path, 'assets/data/' + key + '.json')}">
 <thead><tr>{cols}</tr></thead>
 <tbody></tbody>
 </table></div>
+{fallback}
+<script>window.INDEX_COLS = {json.dumps([k for k,_ in columns])};</script>
 <script src="{rel(path, 'assets/index.js')}"></script>
-'''
-        dest = os.path.join(OUT, path)
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        open(dest, 'w').write(page_shell(path, title, crumbs, body, extra_head=f'<script>window.INDEX_DATA = {json.dumps(data, ensure_ascii=False)}; window.INDEX_COLS = {json.dumps([k for k,_ in columns])};</script>'))
+"""
+        os.makedirs(os.path.dirname(existing), exist_ok=True)
+        with open(existing, 'w') as f:
+            f.write(page_shell(path, title, crumbs, body))
 
     def select(id_, label, values):
         opts = ''.join(f'<option value="{esc(v)}">{esc(v)}</option>' for v in values)
@@ -881,7 +962,10 @@ def write_assets():
 [data-theme="dark"] { --bg:#161412; --fg:#ece7df; --muted:#b7afa3; --card:#211e1b; --line:#3a342c; --accent:#e0a070; --link:#f0b27a; --side:#1d1a17; --th:#2a2520; }
 * { box-sizing: border-box; }
 body { margin:0; font-family: Georgia, "Times New Roman", serif; background:var(--bg); color:var(--fg); line-height:1.55; }
-a { color: var(--link); }
+a { color: var(--link); text-underline-offset: .12em; }
+.sidenav a { padding: .3rem .4rem; }
+table { font-family: system-ui, sans-serif; }
+.toc summary { cursor: pointer; }
 .top { display:flex; gap:.6rem; align-items:center; padding:.6rem .8rem; border-bottom:1px solid var(--line); background:var(--card); position:sticky; top:0; z-index:5; }
 .brand { font-weight:bold; text-decoration:none; color:var(--fg); }
 .search { flex:1; }
@@ -898,7 +982,9 @@ h1,h2,h3,h4,h5 { line-height:1.25; }
 table { border-collapse: collapse; width:100%; background:var(--card); font-size:.95rem; }
 th, td { border:1px solid var(--line); padding:.28rem .45rem; vertical-align:top; text-align:left; }
 th { background:var(--th); }
+.index th { cursor:pointer; }
 td.num, th.group { text-align:center; }
+tr.footnote td { font-size: .88em; }
 tr.category th { text-align:left; font-style:italic; }
 .table-title { font-weight:bold; margin:.6rem 0 .2rem; }
 .sidebar-note { border-left:4px solid var(--accent); background:var(--card); padding:.4rem .8rem; margin:1rem 0; }
@@ -936,7 +1022,7 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
 '''
     index_js = r'''
 (function(){
-  const data = window.INDEX_DATA || [];
+  let data = window.INDEX_DATA || [];
   const cols = window.INDEX_COLS || [];
   const tbody = document.querySelector('#index-table tbody');
   const count = document.getElementById('count');
@@ -996,7 +1082,7 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
     tbody.innerHTML = rows.map(r => '<tr>' + cols.map(k => {
       const text = val(r,k);
       if (k === 'name') {
-        const href = r.url.split('/').slice(1).join('/');
+        const href = '../' + r.url;
         return '<td><a href="' + href + '">' + text.replace(/</g,'&lt;') + '</a></td>';
       }
       return '<td>' + text.replace(/</g,'&lt;') + '</td>';
@@ -1009,7 +1095,18 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
     if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = 1; }
     render();
   }));
-  render();
+  const reset = document.getElementById('reset-filters');
+  if (reset) reset.addEventListener('click', () => {
+    document.querySelectorAll('[data-filter]').forEach(f => f.value = '');
+    render();
+  });
+  document.querySelectorAll('#index-table th').forEach(th => th.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); th.click(); }
+  }));
+  fetch(document.getElementById('index-table').getAttribute('data-src'))
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(d => { data = d; render(); })
+    .catch(e => { count.textContent = 'Unable to load index: ' + e.message; });
 })();
 '''
     search_js = r'''

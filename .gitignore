@@ -1,3 +1,7 @@
 .venv/
 __pycache__/
-source/pages/
+site/
+source/*
+!source/blocks.json
+!source/site_counts.json
+!source/table_check.json
