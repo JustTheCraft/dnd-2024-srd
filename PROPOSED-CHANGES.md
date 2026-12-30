@@ -67,6 +67,11 @@ Open questions (flagged to revisit during class changes):
 - Does mana refresh fully on a long rest, and does any of it come back on a short rest?
 - What happens to features that create or restore spell slots, such as Arcane Recovery, Font of Magic and Harness Divine Power?
 
+### Spells known replaces prepared spells (proposed Dec 30, 2026)
+- Prepared spellcasting is removed. Every caster learns a fixed list of spells known and can cast any of them by spending mana, with no daily preparation.
+- When we do class changes, rewrite each class's Spellcasting feature to match this and to use mana.
+- Flags to revisit during class changes: how many spells each class knows per level, when a caster can swap a known spell, and what happens to always-prepared subclass and domain spells.
+
 ## Progression & Leveling
 _No proposals yet._
 
