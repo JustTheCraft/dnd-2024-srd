@@ -719,6 +719,7 @@ def main():
         items.append(f'<a href="{rel(path, "character-origins/backgrounds.html")}">Background Index</a>')
         items.append(f'<a href="{rel(path, "magic-items/index.html")}">Magic Item Index</a>')
         items.append(f'<a href="{rel(path, "monsters/index.html")}">Monster Index</a>')
+        items.append(f'<a href="{rel(path, "tools/point-buy.html")}">Point Buy Calculator</a>')
         items.append(f'<a href="{rel(path, "legal.html")}">Legal</a>')
         return '\n'.join(items)
 
@@ -739,6 +740,7 @@ def main():
 <header class="top">
 <button id="nav-toggle" aria-label="Menu">☰</button>
 <a class="brand" href="{rel(path, 'index.html')}">SRD 5.2.1</a>
+<a class="top-link" href="{rel(path, 'tools/point-buy.html')}">Point Buy</a>
 <form class="search" action="{rel(path, 'search.html')}" method="get">
 <input type="search" name="q" placeholder="Search the SRD" aria-label="Search">
 </form>
@@ -916,6 +918,10 @@ def main():
 <li><a href="character-origins/backgrounds.html">Backgrounds</a></li>
 <li><a href="magic-items/index.html">Magic Items</a></li>
 <li><a href="monsters/index.html">Monsters</a></li>
+</ul>
+<h2>Tools</h2>
+<ul class="cards">
+<li><a href="tools/point-buy.html"><strong>Point Buy Calculator</strong></a></li>
 </ul>'''
     open(os.path.join(OUT, 'index.html'), 'w').write(page_shell('index.html', 'Home', [('Home','index.html')], home_body))
 
@@ -932,6 +938,67 @@ def main():
 <script src="assets/search.js"></script>'''
     open(os.path.join(OUT, 'search.html'), 'w').write(page_shell('search.html', 'Search', [('Home','index.html'),('Search','search.html')], search_body))
 
+    # Point Buy Calculator (2024 SRD 5.2.1 rules)
+    pb_bgs_json = json.dumps(backgrounds, ensure_ascii=False)
+    pb_body = f'''<h1>Point Buy Calculator</h1>
+<p>Build ability scores using the 2024 <a href="../character-creation/create-your-character.html#step-3-ability-scores">Point Cost</a> rules (27 points, base scores 8–15) and apply a <a href="../character-origins/backgrounds.html">Background</a> ability score adjustment (+2/+1 or +1/+1/+1 to three abilities, maximum 20).</p>
+<div class="pb-controls">
+  <label>Background
+    <select id="pb-background">
+      <option value="">Custom / Any Background</option>
+    </select>
+  </label>
+  <label>Background Bonus Method
+    <select id="pb-bonus-mode">
+      <option value="2-1">+2 and +1</option>
+      <option value="1-1-1">+1 to three abilities</option>
+    </select>
+  </label>
+  <div class="pb-actions">
+    <button type="button" id="pb-reset">Reset All</button>
+  </div>
+</div>
+<div id="pb-bg-info" class="pb-bg-info" hidden></div>
+<div class="table-wrap">
+  <table class="pb-table">
+    <thead>
+      <tr>
+        <th>Ability</th>
+        <th class="num">Base</th>
+        <th class="num">+ / −</th>
+        <th>Background Bonus</th>
+        <th class="num">Total</th>
+        <th class="num">Modifier</th>
+        <th class="num">Cost</th>
+      </tr>
+    </thead>
+    <tbody id="pb-ability-table"></tbody>
+  </table>
+</div>
+<div class="pb-summary">
+  <span>Points used: <strong id="pb-points-used">0</strong> / 27</span>
+  <span class="pb-remaining">Remaining: <strong id="pb-points-left">27</strong></span>
+</div>
+<h2>Ability Score Point Costs (SRD 5.2.1)</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th class="num">Score</th><th class="num">Cost</th><th class="num">Score</th><th class="num">Cost</th></tr></thead>
+    <tbody>
+      <tr><td class="num">8</td><td class="num">0</td><td class="num">12</td><td class="num">4</td></tr>
+      <tr><td class="num">9</td><td class="num">1</td><td class="num">13</td><td class="num">5</td></tr>
+      <tr><td class="num">10</td><td class="num">2</td><td class="num">14</td><td class="num">7</td></tr>
+      <tr><td class="num">11</td><td class="num">3</td><td class="num">15</td><td class="num">9</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>See <a href="../character-creation/create-your-character.html">Create Your Character</a> for full ability score rules and <a href="../character-origins/backgrounds.html">Backgrounds</a> to compare origin options.</p>
+<script>window.SRD_BACKGROUNDS = {pb_bgs_json};</script>
+<script src="../assets/point-buy.js"></script>'''
+    os.makedirs(os.path.join(OUT, 'tools'), exist_ok=True)
+    open(os.path.join(OUT, 'tools', 'point-buy.html'), 'w').write(
+        page_shell('tools/point-buy.html', 'Point Buy Calculator', [('Home', 'index.html'), ('Point Buy Calculator', 'tools/point-buy.html')], pb_body)
+    )
+
     # search index
     sindex = []
     for p in pages:
@@ -939,6 +1006,7 @@ def main():
         text = re.sub(r'\s+', ' ', text).strip()
         sindex.append({'title': p['title'], 'url': p['path'], 'section': p['section'], 'text': text[:4000]})
     os.makedirs(os.path.join(OUT, 'assets'), exist_ok=True)
+    sindex.append({'title': 'Point Buy Calculator', 'url': 'tools/point-buy.html', 'section': 'Tools', 'text': '2024 D&D 5e SRD 5.2.1 ability score point buy calculator 27 points scores 8 to 15 background ability score increase +2/+1 +1/+1/+1 Acolyte Criminal Sage Soldier'})
     open(os.path.join(OUT, 'assets', 'search-index.json'), 'w').write(json.dumps(sindex, ensure_ascii=False))
 
     write_assets()
@@ -998,6 +1066,28 @@ tr.category th { text-align:left; font-style:italic; }
 .filters label { display:flex; flex-direction:column; font-size:.85rem; min-width:140px; flex:1; }
 footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(--muted); font-size:.85rem; }
 .stat-name { background:var(--th); padding:.3rem .5rem; }
+.top-link { text-decoration:none; font-weight:600; font-size:.92rem; padding:.25rem .55rem; border:1px solid var(--line); border-radius:6px; background:var(--side); color:var(--fg); white-space:nowrap; }
+.top-link:hover { border-color:var(--accent); color:var(--link); }
+.pb-controls { display:flex; flex-wrap:wrap; gap:.75rem; align-items:flex-end; margin:1rem 0; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:.75rem; }
+.pb-controls label { display:flex; flex-direction:column; gap:.25rem; font-size:.88rem; font-weight:600; min-width:190px; flex:1; }
+.pb-controls select, .pb-table select { padding:.4rem .5rem; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); font-size:.92rem; }
+.pb-actions { display:flex; align-items:flex-end; }
+.pb-bg-info { background:var(--card); border-left:4px solid var(--accent); border-top:1px solid var(--line); border-right:1px solid var(--line); border-bottom:1px solid var(--line); border-radius:6px; padding:.55rem .8rem; margin:0 0 1rem; font-size:.92rem; }
+.pb-table th, .pb-table td { vertical-align:middle; }
+.pb-table .pb-ability { font-weight:600; white-space:nowrap; }
+.pb-table .pb-ability small { display:block; font-weight:normal; color:var(--muted); font-size:.8rem; }
+.pb-step { display:inline-flex; gap:.3rem; align-items:center; justify-content:center; }
+.pb-step button { min-width:2rem; font-weight:bold; font-size:1rem; padding:.2rem .5rem; }
+.pb-step button:disabled, .pb-table select:disabled { opacity:.45; cursor:not-allowed; }
+.pb-mod { font-style:italic; color:var(--muted); }
+.pb-summary { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.6rem; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:.65rem .9rem; margin:.6rem 0 1.4rem; font-size:1.05rem; }
+.pb-remaining { color:var(--muted); }
+@media (max-width: 600px) {
+  .pb-table { font-size:.84rem; }
+  .pb-table th, .pb-table td { padding:.25rem .3rem; }
+  .pb-step button { min-width:1.75rem; padding:.18rem .35rem; }
+  .top-link { font-size:.82rem; padding:.2rem .4rem; }
+}
 @media (max-width: 800px) {
   .sidenav { display:none; position:fixed; top:3.2rem; left:0; bottom:0; z-index:4; width:min(80vw, 280px); }
   .sidenav.open { display:block; }
@@ -1144,6 +1234,235 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
     open(os.path.join(OUT, 'assets', 'site.js'), 'w').write(js)
     open(os.path.join(OUT, 'assets', 'index.js'), 'w').write(index_js)
     open(os.path.join(OUT, 'assets', 'search.js'), 'w').write(search_js)
+    point_buy_js = r'''
+(function(){
+  const ABILITIES = [
+    { key: 'STR', name: 'Strength' },
+    { key: 'DEX', name: 'Dexterity' },
+    { key: 'CON', name: 'Constitution' },
+    { key: 'INT', name: 'Intelligence' },
+    { key: 'WIS', name: 'Wisdom' },
+    { key: 'CHA', name: 'Charisma' }
+  ];
+  const COST_TABLE = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+  const MAX_POINTS = 27;
+  const MAX_TOTAL = 20;
+
+  let scores = Object.fromEntries(ABILITIES.map(a => [a.key, 8]));
+  let bgBonus = Object.fromEntries(ABILITIES.map(a => [a.key, 0]));
+  let backgrounds = Array.isArray(window.SRD_BACKGROUNDS) ? window.SRD_BACKGROUNDS : [];
+
+  const tbody = document.getElementById('pb-ability-table');
+  const bgSelect = document.getElementById('pb-background');
+  const modeSelect = document.getElementById('pb-bonus-mode');
+  const bgInfo = document.getElementById('pb-bg-info');
+  const pointsUsedEl = document.getElementById('pb-points-used');
+  const pointsLeftEl = document.getElementById('pb-points-left');
+  const resetBtn = document.getElementById('pb-reset');
+
+  function modifier(score) {
+    return Math.floor((score - 10) / 2);
+  }
+
+  function totalCost(map) {
+    return ABILITIES.reduce((sum, a) => sum + COST_TABLE[map[a.key]], 0);
+  }
+
+  function selectedBackground() {
+    const name = bgSelect.value;
+    if (!name) return null;
+    return backgrounds.find(b => b.name === name) || null;
+  }
+
+  function eligibleKeys() {
+    const bg = selectedBackground();
+    if (!bg || !Array.isArray(bg.abilities) || !bg.abilities.length) {
+      return new Set(ABILITIES.map(a => a.key));
+    }
+    const allowed = new Set();
+    for (const a of ABILITIES) {
+      if (bg.abilities.includes(a.name)) allowed.add(a.key);
+    }
+    return allowed;
+  }
+
+  function populateBackgrounds() {
+    while (bgSelect.options.length > 1) bgSelect.remove(1);
+    backgrounds.forEach(bg => {
+      const opt = document.createElement('option');
+      opt.value = bg.name;
+      opt.textContent = bg.name + ' (' + bg.abilities.join(', ') + ')';
+      bgSelect.appendChild(opt);
+    });
+  }
+
+  function createTable() {
+    tbody.innerHTML = '';
+    ABILITIES.forEach(a => {
+      const tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td class="pb-ability">' + a.key + '<small>' + a.name + '</small></td>' +
+        '<td class="num" id="pb-' + a.key + '-score">8</td>' +
+        '<td class="num"><span class="pb-step">' +
+          '<button type="button" data-stat="' + a.key + '" data-delta="-1" aria-label="Decrease ' + a.name + '">−</button>' +
+          '<button type="button" data-stat="' + a.key + '" data-delta="1" aria-label="Increase ' + a.name + '">+</button>' +
+        '</span></td>' +
+        '<td><select class="pb-bonus-select" data-stat="' + a.key + '" aria-label="' + a.name + ' background bonus">' +
+          '<option value="0">+0</option>' +
+          '<option value="1">+1</option>' +
+          '<option value="2">+2</option>' +
+        '</select></td>' +
+        '<td class="num"><strong id="pb-' + a.key + '-total">8</strong></td>' +
+        '<td class="num pb-mod" id="pb-' + a.key + '-mod">-1</td>' +
+        '<td class="num" id="pb-' + a.key + '-cost">0</td>';
+      tbody.appendChild(tr);
+    });
+
+    tbody.querySelectorAll('button[data-stat]').forEach(btn => {
+      btn.addEventListener('click', () => changeScore(btn.dataset.stat, parseInt(btn.dataset.delta, 10)));
+    });
+    tbody.querySelectorAll('.pb-bonus-select').forEach(sel => {
+      sel.addEventListener('change', updateBackgroundBonus);
+    });
+    updateBackgroundInfo();
+    updateBackgroundBonus();
+  }
+
+  function changeScore(stat, delta) {
+    const next = scores[stat] + delta;
+    if (next < 8 || next > 15) return;
+    const trial = Object.assign({}, scores, { [stat]: next });
+    if (totalCost(trial) <= MAX_POINTS) {
+      scores[stat] = next;
+      updateUI();
+    }
+  }
+
+  function updateBackgroundInfo() {
+    const bg = selectedBackground();
+    if (!bg) {
+      bgInfo.hidden = true;
+      bgInfo.innerHTML = '';
+      return;
+    }
+    const href = '../' + bg.url;
+    bgInfo.hidden = false;
+    bgInfo.innerHTML =
+      '<strong><a href="' + href + '">' + bg.name + '</a></strong> — ' +
+      'Abilities: ' + bg.abilities.join(', ') +
+      (bg.feat ? ' · Origin Feat: ' + bg.feat : '') +
+      (bg.skills ? ' · Skills: ' + bg.skills : '');
+  }
+
+  function updateBackgroundBonus() {
+    const mode = modeSelect.value;
+    const allowed = eligibleKeys();
+    const selects = tbody.querySelectorAll('.pb-bonus-select');
+    const bonusCounts = { 1: 0, 2: 0 };
+
+    selects.forEach(sel => {
+      const stat = sel.dataset.stat;
+      if (!allowed.has(stat)) {
+        sel.value = '0';
+        sel.disabled = true;
+        bgBonus[stat] = 0;
+      } else {
+        sel.disabled = false;
+        let val = parseInt(sel.value, 10) || 0;
+        if (mode === '1-1-1' && val === 2) {
+          val = 0;
+          sel.value = '0';
+        }
+        bgBonus[stat] = val;
+        if (val > 0) bonusCounts[val]++;
+      }
+    });
+
+    selects.forEach(sel => {
+      const stat = sel.dataset.stat;
+      if (!allowed.has(stat)) return;
+      const current = parseInt(sel.value, 10) || 0;
+      for (const opt of sel.options) {
+        const val = parseInt(opt.value, 10);
+        opt.disabled = false;
+        if (mode === '2-1') {
+          if (val === 2 && bonusCounts[2] >= 1 && current !== 2) opt.disabled = true;
+          if (val === 1 && bonusCounts[1] >= 1 && current !== 1) opt.disabled = true;
+        } else if (mode === '1-1-1') {
+          if (val === 2) opt.disabled = true;
+          if (val === 1 && bonusCounts[1] >= 3 && current !== 1) opt.disabled = true;
+        }
+      }
+    });
+
+    updateUI();
+  }
+
+  function resetBackgroundBonus(autoFillTriple) {
+    const allowed = eligibleKeys();
+    const mode = modeSelect.value;
+    const bg = selectedBackground();
+    tbody.querySelectorAll('.pb-bonus-select').forEach(sel => {
+      const stat = sel.dataset.stat;
+      if (autoFillTriple && bg && mode === '1-1-1' && allowed.has(stat)) {
+        sel.value = '1';
+      } else {
+        sel.value = '0';
+      }
+    });
+    bgBonus = Object.fromEntries(ABILITIES.map(a => [a.key, 0]));
+    updateBackgroundBonus();
+  }
+
+  function resetAll() {
+    scores = Object.fromEntries(ABILITIES.map(a => [a.key, 8]));
+    bgSelect.value = '';
+    modeSelect.value = '2-1';
+    updateBackgroundInfo();
+    resetBackgroundBonus(false);
+  }
+
+  function updateUI() {
+    const used = totalCost(scores);
+    const left = MAX_POINTS - used;
+
+    ABILITIES.forEach(a => {
+      const base = scores[a.key];
+      const bonus = bgBonus[a.key];
+      const total = Math.min(MAX_TOTAL, base + bonus);
+      const mod = modifier(total);
+      const cost = COST_TABLE[base];
+
+      document.getElementById('pb-' + a.key + '-score').textContent = base;
+      document.getElementById('pb-' + a.key + '-total').textContent = total;
+      document.getElementById('pb-' + a.key + '-mod').textContent = (mod >= 0 ? '+' : '') + mod;
+      document.getElementById('pb-' + a.key + '-cost').textContent = cost;
+
+      const decBtn = tbody.querySelector('button[data-stat="' + a.key + '"][data-delta="-1"]');
+      const incBtn = tbody.querySelector('button[data-stat="' + a.key + '"][data-delta="1"]');
+      if (decBtn) decBtn.disabled = base <= 8;
+      if (incBtn) {
+        const nextCost = base < 15 ? (COST_TABLE[base + 1] - cost) : Infinity;
+        incBtn.disabled = base >= 15 || nextCost > left;
+      }
+    });
+
+    pointsUsedEl.textContent = used;
+    pointsLeftEl.textContent = left;
+  }
+
+  bgSelect.addEventListener('change', () => {
+    updateBackgroundInfo();
+    resetBackgroundBonus(true);
+  });
+  modeSelect.addEventListener('change', () => resetBackgroundBonus(true));
+  resetBtn.addEventListener('click', resetAll);
+
+  populateBackgrounds();
+  createTable();
+})();
+'''
+    open(os.path.join(OUT, 'assets', 'point-buy.js'), 'w').write(point_buy_js)
     open(os.path.join(OUT, '.nojekyll'), 'w').write('')
 
 if __name__ == '__main__':

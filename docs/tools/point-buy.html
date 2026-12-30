@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Buy Calculator · SRD 5.2.1</title>
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="top">
+<button id="nav-toggle" aria-label="Menu">☰</button>
+<a class="brand" href="../index.html">SRD 5.2.1</a>
+<a class="top-link" href="../tools/point-buy.html">Point Buy</a>
+<form class="search" action="../search.html" method="get">
+<input type="search" name="q" placeholder="Search the SRD" aria-label="Search">
+</form>
+<button id="theme-toggle" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+<nav class="sidenav" id="sidenav">
+<a href="../index.html">Home</a>
+<a href="../playing-the-game/index.html">Playing the Game</a>
+<a href="../character-creation/index.html">Character Creation</a>
+<a href="../classes/index.html">Classes</a>
+<a href="../character-origins/index.html">Character Origins</a>
+<a href="../feats/index.html">Feats</a>
+<a href="../equipment/index.html">Equipment</a>
+<a href="../spells/index.html">Spells</a>
+<a href="../rules-glossary/index.html">Rules Glossary</a>
+<a href="../gameplay-toolbox/index.html">Gameplay Toolbox</a>
+<a href="../magic-items/index.html">Magic Items</a>
+<a href="../monsters/index.html">Monsters</a>
+<a href="../spells/index.html">Spell Index</a>
+<a href="../feats/index.html">Feat Index</a>
+<a href="../character-origins/backgrounds.html">Background Index</a>
+<a href="../magic-items/index.html">Magic Item Index</a>
+<a href="../monsters/index.html">Monster Index</a>
+<a href="../tools/point-buy.html">Point Buy Calculator</a>
+<a href="../legal.html">Legal</a>
+</nav>
+<main>
+<nav class="crumbs"><a href="../index.html">Home</a> <span>›</span> <a href="../tools/point-buy.html">Point Buy Calculator</a></nav>
+<h1>Point Buy Calculator</h1>
+<p>Build ability scores using the 2024 <a href="../character-creation/create-your-character.html#step-3-ability-scores">Point Cost</a> rules (27 points, base scores 8–15) and apply a <a href="../character-origins/backgrounds.html">Background</a> ability score adjustment (+2/+1 or +1/+1/+1 to three abilities, maximum 20).</p>
+<div class="pb-controls">
+  <label>Background
+    <select id="pb-background">
+      <option value="">Custom / Any Background</option>
+    </select>
+  </label>
+  <label>Background Bonus Method
+    <select id="pb-bonus-mode">
+      <option value="2-1">+2 and +1</option>
+      <option value="1-1-1">+1 to three abilities</option>
+    </select>
+  </label>
+  <div class="pb-actions">
+    <button type="button" id="pb-reset">Reset All</button>
+  </div>
+</div>
+<div id="pb-bg-info" class="pb-bg-info" hidden></div>
+<div class="table-wrap">
+  <table class="pb-table">
+    <thead>
+      <tr>
+        <th>Ability</th>
+        <th class="num">Base</th>
+        <th class="num">+ / −</th>
+        <th>Background Bonus</th>
+        <th class="num">Total</th>
+        <th class="num">Modifier</th>
+        <th class="num">Cost</th>
+      </tr>
+    </thead>
+    <tbody id="pb-ability-table"></tbody>
+  </table>
+</div>
+<div class="pb-summary">
+  <span>Points used: <strong id="pb-points-used">0</strong> / 27</span>
+  <span class="pb-remaining">Remaining: <strong id="pb-points-left">27</strong></span>
+</div>
+<h2>Ability Score Point Costs (SRD 5.2.1)</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th class="num">Score</th><th class="num">Cost</th><th class="num">Score</th><th class="num">Cost</th></tr></thead>
+    <tbody>
+      <tr><td class="num">8</td><td class="num">0</td><td class="num">12</td><td class="num">4</td></tr>
+      <tr><td class="num">9</td><td class="num">1</td><td class="num">13</td><td class="num">5</td></tr>
+      <tr><td class="num">10</td><td class="num">2</td><td class="num">14</td><td class="num">7</td></tr>
+      <tr><td class="num">11</td><td class="num">3</td><td class="num">15</td><td class="num">9</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>See <a href="../character-creation/create-your-character.html">Create Your Character</a> for full ability score rules and <a href="../character-origins/backgrounds.html">Backgrounds</a> to compare origin options.</p>
+<script>window.SRD_BACKGROUNDS = [{"name": "Acolyte", "url": "character-origins/acolyte.html", "abilities": ["Intelligence", "Wisdom", "Charisma"], "feat": "Magic Initiate (Cleric)", "skills": "Insight and Religion"}, {"name": "Criminal", "url": "character-origins/criminal.html", "abilities": ["Dexterity", "Constitution", "Intelligence"], "feat": "Alert", "skills": "Sleight of Hand and Stealth"}, {"name": "Sage", "url": "character-origins/sage.html", "abilities": ["Constitution", "Intelligence", "Wisdom"], "feat": "Magic Initiate (Wizard)", "skills": "Arcana and History"}, {"name": "Soldier", "url": "character-origins/soldier.html", "abilities": ["Strength", "Dexterity", "Constitution"], "feat": "Savage Attacker", "skills": "Athletics and Intimidation"}];</script>
+<script src="../assets/point-buy.js"></script>
+</main>
+</div>
+<footer>
+<p>This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
+<p><a href="../legal.html">Legal information</a></p>
+</footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>
