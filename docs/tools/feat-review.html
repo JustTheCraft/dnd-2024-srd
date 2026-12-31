@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feat Review · SRD 5.2.1</title>
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="top">
+<button id="nav-toggle" aria-label="Menu">☰</button>
+<a class="brand" href="../index.html">SRD 5.2.1</a>
+<a class="top-link" href="../tools/point-buy.html">Point Buy</a>
+<a class="top-link" href="../tools/spell-review.html">Spell Review</a>
+<a class="top-link" href="../tools/feat-review.html">Feat Review</a>
+<form class="search" action="../search.html" method="get">
+<input type="search" name="q" placeholder="Search the SRD" aria-label="Search">
+</form>
+<button id="theme-toggle" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+<nav class="sidenav" id="sidenav">
+<a href="../index.html">Home</a>
+<a href="../playing-the-game/index.html">Playing the Game</a>
+<a href="../character-creation/index.html">Character Creation</a>
+<a href="../classes/index.html">Classes</a>
+<a href="../character-origins/index.html">Character Origins</a>
+<a href="../feats/index.html">Feats</a>
+<a href="../equipment/index.html">Equipment</a>
+<a href="../spells/index.html">Spells</a>
+<a href="../rules-glossary/index.html">Rules Glossary</a>
+<a href="../gameplay-toolbox/index.html">Gameplay Toolbox</a>
+<a href="../magic-items/index.html">Magic Items</a>
+<a href="../monsters/index.html">Monsters</a>
+<a href="../spells/index.html">Spell Index</a>
+<a href="../feats/index.html">Feat Index</a>
+<a href="../character-origins/backgrounds.html">Background Index</a>
+<a href="../magic-items/index.html">Magic Item Index</a>
+<a href="../monsters/index.html">Monster Index</a>
+<a href="../tools/point-buy.html">Point Buy Calculator</a>
+<a href="../tools/spell-review.html">Spell Review</a>
+<a href="../tools/feat-review.html">Feat Review</a>
+<a href="../legal.html">Legal</a>
+</nav>
+<main>
+<nav class="crumbs"><a href="../index.html">Home</a> <span>›</span> <a href="../tools/feat-review.html">Feat Review</a></nav>
+<h1>Feat Review</h1>
+<p>Step through all 17 feats one at a time: Origin, General, Fighting Style, then Epic Boon feats, alphabetical within each category.</p>
+<div class="rv-controls">
+  <label class="rv-jump">Jump to feat
+    <input type="search" id="rv-search" placeholder="Type a feat name…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="rv-list" aria-autocomplete="list">
+    <ul class="rv-list" id="rv-list" role="listbox" hidden></ul>
+  </label>
+  <label class="rv-group">Category
+    <select id="rv-group" aria-label="Jump to the first feat of a category"></select>
+  </label>
+  <label class="rv-reviewed-box"><input type="checkbox" id="rv-reviewed"> Reviewed</label>
+  <span class="rv-count" id="rv-reviewed-count" aria-live="polite"></span>
+</div>
+<div class="rv-stage" id="rv-stage">
+  <button type="button" class="rv-arrow" id="rv-prev" aria-label="Previous feat" title="Previous (Left arrow)">‹</button>
+  <article class="rv-card" id="rv-content" aria-live="polite"></article>
+  <button type="button" class="rv-arrow" id="rv-next" aria-label="Next feat" title="Next (Right arrow)">›</button>
+</div>
+<div class="rv-nav-bottom">
+  <button type="button" id="rv-prev-bottom" aria-label="Previous feat">‹ Previous</button>
+  <span class="rv-pos" id="rv-pos-bottom" aria-live="polite"></span>
+  <button type="button" id="rv-next-bottom" aria-label="Next feat">Next ›</button>
+</div>
+<p class="rv-meta"><a id="rv-open" href="#">Open this feat’s own page</a></p>
+<p class="rv-meta"><span>Use the ‹ › buttons or the left and right arrow keys. Your place and reviewed marks are saved in this browser.</span></p>
+<noscript><p>This tool needs JavaScript. See the <a href="../feats/index.html">Feat Index</a> instead.</p></noscript>
+<script src="../assets/feat-review-data.js"></script>
+<script src="../assets/review.js"></script>
+</main>
+</div>
+<footer>
+<p>This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
+<p><a href="../legal.html">Legal information</a></p>
+</footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>

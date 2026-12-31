@@ -720,6 +720,8 @@ def main():
         items.append(f'<a href="{rel(path, "magic-items/index.html")}">Magic Item Index</a>')
         items.append(f'<a href="{rel(path, "monsters/index.html")}">Monster Index</a>')
         items.append(f'<a href="{rel(path, "tools/point-buy.html")}">Point Buy Calculator</a>')
+        items.append(f'<a href="{rel(path, "tools/spell-review.html")}">Spell Review</a>')
+        items.append(f'<a href="{rel(path, "tools/feat-review.html")}">Feat Review</a>')
         items.append(f'<a href="{rel(path, "legal.html")}">Legal</a>')
         return '\n'.join(items)
 
@@ -741,6 +743,8 @@ def main():
 <button id="nav-toggle" aria-label="Menu">☰</button>
 <a class="brand" href="{rel(path, 'index.html')}">SRD 5.2.1</a>
 <a class="top-link" href="{rel(path, 'tools/point-buy.html')}">Point Buy</a>
+<a class="top-link" href="{rel(path, 'tools/spell-review.html')}">Spell Review</a>
+<a class="top-link" href="{rel(path, 'tools/feat-review.html')}">Feat Review</a>
 <form class="search" action="{rel(path, 'search.html')}" method="get">
 <input type="search" name="q" placeholder="Search the SRD" aria-label="Search">
 </form>
@@ -922,6 +926,8 @@ def main():
 <h2>Tools</h2>
 <ul class="cards">
 <li><a href="tools/point-buy.html"><strong>Point Buy Calculator</strong></a></li>
+<li><a href="tools/spell-review.html"><strong>Spell Review</strong></a></li>
+<li><a href="tools/feat-review.html"><strong>Feat Review</strong></a></li>
 </ul>'''
     open(os.path.join(OUT, 'index.html'), 'w').write(page_shell('index.html', 'Home', [('Home','index.html')], home_body))
 
@@ -999,6 +1005,84 @@ def main():
         page_shell('tools/point-buy.html', 'Point Buy Calculator', [('Home', 'index.html'), ('Point Buy Calculator', 'tools/point-buy.html')], pb_body)
     )
 
+    # Spell Review / Feat Review tools: step through every entry one at a time.
+    def review_body_html(url):
+        with open(os.path.join(OUT, url)) as f:
+            src = f.read()
+        m = re.search(r'<main>\n<nav class="crumbs">.*?</nav>\n(.*?)\n</main>', src, re.S)
+        if not m:
+            raise RuntimeError('review: could not extract body of ' + url)
+        # Drop the entry heading's id: it equals the slug used in the review URL hash,
+        # and a matching id would make the browser scroll down to that heading.
+        return re.sub(r'^<h\d id="[^"]*">', lambda mm: '<' + mm.group(0)[1:].split(' ')[0] + '>', m.group(1), count=1)
+
+    def review_sort_name(name):
+        return name.lower().replace('’', '').replace("'", '')
+
+    spell_level_labels = {'0': 'Cantrip'}
+    for n, word in enumerate(['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'], start=1):
+        spell_level_labels[str(n)] = word + '-level'
+    review_spells = sorted(spells, key=lambda s: (int(s['level']), review_sort_name(s['name'])))
+    spell_items = [{
+        'slug': os.path.basename(s['url'])[:-5], 'name': s['name'], 'url': s['url'],
+        'group': s['level'], 'groupLabel': spell_level_labels[s['level']],
+        'html': review_body_html(s['url']),
+    } for s in review_spells]
+
+    feat_categories = ['Origin', 'General', 'Fighting Style', 'Epic Boon']
+    unknown = sorted({f['category'] for f in feats} - set(feat_categories))
+    if unknown:
+        raise RuntimeError('review: unknown feat categories ' + repr(unknown))
+    review_feats = sorted(feats, key=lambda f: (feat_categories.index(f['category']), review_sort_name(f['name'])))
+    feat_items = [{
+        'slug': os.path.basename(f['url'])[:-5], 'name': f['name'], 'url': f['url'],
+        'group': slugify(f['category']), 'groupLabel': f['category'] + ' Feat' if f['category'] in ('Origin', 'General') else f['category'],
+        'html': review_body_html(f['url']),
+    } for f in review_feats]
+
+    def write_review(kind, title, noun, items, group_word, intro):
+        cfg = {'kind': kind, 'title': title, 'storageKey': 'srd-' + kind + '-review', 'items': items}
+        data_js = 'window.SRD_REVIEW = ' + json.dumps(cfg, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') + ';\n'
+        open(os.path.join(OUT, 'assets', kind + '-review-data.js'), 'w').write(data_js)
+        path = 'tools/' + kind + '-review.html'
+        body = f'''<h1>{esc(title)}</h1>
+<p>{intro}</p>
+<div class="rv-controls">
+  <label class="rv-jump">Jump to {noun}
+    <input type="search" id="rv-search" placeholder="Type a {noun} name…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="rv-list" aria-autocomplete="list">
+    <ul class="rv-list" id="rv-list" role="listbox" hidden></ul>
+  </label>
+  <label class="rv-group">{group_word}
+    <select id="rv-group" aria-label="Jump to the first {noun} of a {group_word.lower()}"></select>
+  </label>
+  <label class="rv-reviewed-box"><input type="checkbox" id="rv-reviewed"> Reviewed</label>
+  <span class="rv-count" id="rv-reviewed-count" aria-live="polite"></span>
+</div>
+<div class="rv-stage" id="rv-stage">
+  <button type="button" class="rv-arrow" id="rv-prev" aria-label="Previous {noun}" title="Previous (Left arrow)">‹</button>
+  <article class="rv-card" id="rv-content" aria-live="polite"></article>
+  <button type="button" class="rv-arrow" id="rv-next" aria-label="Next {noun}" title="Next (Right arrow)">›</button>
+</div>
+<div class="rv-nav-bottom">
+  <button type="button" id="rv-prev-bottom" aria-label="Previous {noun}">‹ Previous</button>
+  <span class="rv-pos" id="rv-pos-bottom" aria-live="polite"></span>
+  <button type="button" id="rv-next-bottom" aria-label="Next {noun}">Next ›</button>
+</div>
+<p class="rv-meta"><a id="rv-open" href="#">Open this {noun}’s own page</a></p>
+<p class="rv-meta"><span>Use the ‹ › buttons or the left and right arrow keys. Your place and reviewed marks are saved in this browser.</span></p>
+<noscript><p>This tool needs JavaScript. See the <a href="../{kind}s/index.html">{noun.title()} Index</a> instead.</p></noscript>
+<script src="../assets/{kind}-review-data.js"></script>
+<script src="../assets/review.js"></script>'''
+        os.makedirs(os.path.join(OUT, 'tools'), exist_ok=True)
+        open(os.path.join(OUT, path), 'w').write(
+            page_shell(path, title, [('Home', 'index.html'), (title, path)], body)
+        )
+
+    write_review('spell', 'Spell Review', 'spell', spell_items, 'Spell level',
+                 f'Step through all {len(spell_items)} spells one at a time: cantrips first, then each spell level, alphabetical within each level.')
+    write_review('feat', 'Feat Review', 'feat', feat_items, 'Category',
+                 f'Step through all {len(feat_items)} feats one at a time: Origin, General, Fighting Style, then Epic Boon feats, alphabetical within each category.')
+
     # search index
     sindex = []
     for p in pages:
@@ -1007,6 +1091,8 @@ def main():
         sindex.append({'title': p['title'], 'url': p['path'], 'section': p['section'], 'text': text[:4000]})
     os.makedirs(os.path.join(OUT, 'assets'), exist_ok=True)
     sindex.append({'title': 'Point Buy Calculator', 'url': 'tools/point-buy.html', 'section': 'Tools', 'text': '2024 D&D 5e SRD 5.2.1 ability score point buy calculator 27 points scores 8 to 15 background ability score increase +2/+1 +1/+1/+1 Acolyte Criminal Sage Soldier'})
+    sindex.append({'title': 'Spell Review', 'url': 'tools/spell-review.html', 'section': 'Tools', 'text': 'Spell review tool step through every spell one at a time cantrips by level alphabetical previous next arrows jump resume reviewed progress homebrew changes'})
+    sindex.append({'title': 'Feat Review', 'url': 'tools/feat-review.html', 'section': 'Tools', 'text': 'Feat review tool step through every feat one at a time origin general fighting style epic boon alphabetical previous next arrows jump resume reviewed progress homebrew changes'})
     open(os.path.join(OUT, 'assets', 'search-index.json'), 'w').write(json.dumps(sindex, ensure_ascii=False))
 
     write_assets()
@@ -1093,6 +1179,278 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
   .sidenav.open { display:block; }
   main { padding:.8rem; }
 }
+'''
+    css = css.replace('@media (max-width: 800px) {', r'''
+.rv-controls { display:flex; flex-wrap:wrap; gap:.75rem; align-items:flex-end; margin:.8rem 0; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:.75rem; }
+.rv-controls label { display:flex; flex-direction:column; gap:.25rem; font-size:.88rem; font-weight:600; }
+.rv-controls select, .rv-controls input[type="search"] { padding:.4rem .5rem; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); font-size:.95rem; font-family:inherit; }
+.rv-jump { position:relative; flex:2; min-width:220px; }
+.rv-jump input { width:100%; }
+.rv-group { flex:1; min-width:170px; }
+.rv-group select { width:100%; }
+.rv-list { position:absolute; left:0; right:0; top:100%; z-index:6; margin:.2rem 0 0; padding:.25rem 0; list-style:none; max-height:min(60vh, 420px); overflow:auto; background:var(--card); border:1px solid var(--line); border-radius:6px; box-shadow:0 6px 18px rgba(0,0,0,.18); font-weight:normal; }
+.rv-list li { padding:.3rem .7rem; cursor:pointer; }
+.rv-list li.rv-list-group { cursor:default; font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding-top:.45rem; }
+.rv-list li.rv-list-empty { cursor:default; color:var(--muted); font-style:italic; }
+.rv-list li.rv-active, .rv-list li[data-index]:hover { background:var(--side); }
+.rv-list li.rv-current { font-weight:700; color:var(--accent); }
+.rv-list li.rv-done::after { content:" ✓"; color:var(--accent); }
+.rv-reviewed-box { flex-direction:row !important; align-items:center; gap:.4rem !important; padding-bottom:.35rem; }
+.rv-reviewed-box input { width:1.15rem; height:1.15rem; accent-color:var(--accent); }
+.rv-count { color:var(--muted); font-size:.92rem; padding-bottom:.45rem; margin-left:auto; }
+.rv-stage { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.6rem; align-items:start; }
+.rv-arrow { position:sticky; top:40vh; font-size:2.6rem; line-height:1; padding:.6rem .55rem; min-width:3rem; font-family:system-ui, sans-serif; color:var(--accent); }
+.rv-arrow:hover:not(:disabled) { border-color:var(--accent); }
+.rv-arrow:disabled, .rv-nav-bottom button:disabled { opacity:.35; cursor:not-allowed; }
+.rv-card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:.4rem 1.1rem 1rem; min-width:0; }
+.rv-card h4 { font-size:1.5rem; margin:.8rem 0 .5rem; }
+.rv-is-reviewed .rv-card { border-color:var(--accent); }
+.rv-meta { display:flex; justify-content:flex-end; gap:.6rem; flex-wrap:wrap; align-items:center; margin:.6rem 0 0; color:var(--muted); font-size:.95rem; }
+.rv-nav-bottom { display:flex; justify-content:space-between; align-items:center; gap:.6rem; margin:.8rem 0 0; }
+.rv-nav-bottom button { font-size:1.05rem; padding:.5rem 1rem; }
+.rv-pos { font-weight:600; text-align:center; }
+@media (max-width: 700px) {
+  .rv-stage { grid-template-columns:minmax(0,1fr); }
+  .rv-stage > .rv-arrow { display:none; }
+  .rv-card { padding:.3rem .8rem .8rem; }
+  .rv-count { margin-left:0; }
+  .rv-nav-bottom { flex-wrap:wrap; justify-content:center; }
+  .rv-nav-bottom .rv-pos { order:-1; flex-basis:100%; }
+  .top { flex-wrap:wrap; }
+  .top .search { order:5; flex-basis:100%; }
+}
+''' + '@media (max-width: 800px) {', 1)
+    review_js = r'''(function () {
+  'use strict';
+  var cfg = window.SRD_REVIEW;
+  if (!cfg || !cfg.items || !cfg.items.length) return;
+  var items = cfg.items;
+  var total = items.length;
+  var KEY_POS = cfg.storageKey + ':current';
+  var KEY_DONE = cfg.storageKey + ':reviewed';
+  var bySlug = {};
+  items.forEach(function (it, i) { bySlug[it.slug] = i; });
+
+  var groups = [];
+  var groupIndex = {};
+  items.forEach(function (it, i) {
+    if (!(it.group in groupIndex)) {
+      groupIndex[it.group] = groups.length;
+      groups.push({ key: it.group, label: it.groupLabel, first: i, count: 0 });
+    }
+    groups[groupIndex[it.group]].count++;
+  });
+
+  function $(id) { return document.getElementById(id); }
+  var el = {
+    prev: [$('rv-prev'), $('rv-prev-bottom')],
+    next: [$('rv-next'), $('rv-next-bottom')],
+    pos: [$('rv-pos'), $('rv-pos-bottom')],
+    content: $('rv-content'),
+    search: $('rv-search'),
+    list: $('rv-list'),
+    group: $('rv-group'),
+    done: $('rv-reviewed'),
+    doneCount: $('rv-reviewed-count'),
+    open: $('rv-open'),
+    stage: $('rv-stage')
+  };
+
+  function load(key, fallback) {
+    try { var v = localStorage.getItem(key); return v === null ? fallback : v; } catch (e) { return fallback; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* storage unavailable */ }
+  }
+  var reviewed = {};
+  try {
+    var arr = JSON.parse(load(KEY_DONE, '[]'));
+    if (Array.isArray(arr)) arr.forEach(function (s) { if (s in bySlug) reviewed[s] = true; });
+  } catch (e) { reviewed = {}; }
+
+  function hashSlug() {
+    var h = location.hash.replace(/^#/, '');
+    try { h = decodeURIComponent(h); } catch (e) { /* keep raw */ }
+    return h;
+  }
+
+  var current = 0;
+  var h = hashSlug();
+  if (h && h in bySlug) current = bySlug[h];
+  else {
+    var saved = load(KEY_POS, '');
+    if (saved in bySlug) current = bySlug[saved];
+  }
+
+  function ordinal(n) {
+    var s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  }
+
+  function positionInGroup(i) {
+    var g = groups[groupIndex[items[i].group]];
+    return { group: g, n: i - g.first + 1 };
+  }
+
+  function reviewedCount() {
+    var c = 0;
+    for (var k in reviewed) if (reviewed[k]) c++;
+    return c;
+  }
+
+  function render(scroll) {
+    var it = items[current];
+    el.content.innerHTML = it.html;
+    var pg = positionInGroup(current);
+    var text = pg.group.label + ', ' + pg.n + ' of ' + pg.group.count + ' · ' + (current + 1) + ' of ' + total + ' overall';
+    el.pos.forEach(function (p) { if (p) p.textContent = text; });
+    el.prev.forEach(function (b) { if (b) b.disabled = current === 0; });
+    el.next.forEach(function (b) { if (b) b.disabled = current === total - 1; });
+    el.group.value = it.group;
+    el.done.checked = !!reviewed[it.slug];
+    el.doneCount.textContent = 'Reviewed: ' + reviewedCount() + ' of ' + total;
+    el.open.href = '../' + it.url;
+    el.stage.classList.toggle('rv-is-reviewed', !!reviewed[it.slug]);
+    document.title = it.name + ' · ' + cfg.title + ' · SRD 5.2.1';
+    save(KEY_POS, it.slug);
+    if (hashSlug() !== it.slug) {
+      try { history.replaceState(null, '', '#' + it.slug); }
+      catch (e) { location.hash = it.slug; }
+    }
+    if (scroll) {
+      var top = el.stage.getBoundingClientRect().top + window.pageYOffset - 70;
+      if (window.pageYOffset > top) window.scrollTo(0, Math.max(0, top));
+    }
+  }
+
+  function go(i, scroll) {
+    if (i < 0 || i >= total) return;
+    current = i;
+    render(scroll !== false);
+    closeList();
+  }
+
+  el.prev.forEach(function (b) { if (b) b.addEventListener('click', function () { go(current - 1); }); });
+  el.next.forEach(function (b) { if (b) b.addEventListener('click', function () { go(current + 1); }); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var t = e.target;
+    var tag = t && t.tagName ? t.tagName.toLowerCase() : '';
+    var typing = tag === 'input' || tag === 'select' || tag === 'textarea' || (t && t.isContentEditable);
+    if (e.key === 'ArrowLeft' && !typing) { e.preventDefault(); go(current - 1); }
+    else if (e.key === 'ArrowRight' && !typing) { e.preventDefault(); go(current + 1); }
+  });
+
+  window.addEventListener('hashchange', function () {
+    var s = hashSlug();
+    if (s in bySlug && bySlug[s] !== current) { current = bySlug[s]; render(true); }
+  });
+
+  // Group selector: jump to the first entry of that group.
+  groups.forEach(function (g) {
+    var o = document.createElement('option');
+    o.value = g.key;
+    o.textContent = g.label + ' (' + g.count + ')';
+    el.group.appendChild(o);
+  });
+  el.group.addEventListener('change', function () {
+    var g = groups[groupIndex[el.group.value]];
+    if (g) go(g.first);
+  });
+
+  // Searchable jump list, in review order.
+  var active = -1;
+  var shown = [];
+  function norm(s) { return s.toLowerCase().replace(/[’']/g, ''); }
+  function closeList() {
+    el.list.hidden = true;
+    el.search.setAttribute('aria-expanded', 'false');
+    active = -1;
+  }
+  function openList(filter) {
+    var q = norm(filter || '').trim();
+    shown = [];
+    el.list.innerHTML = '';
+    var lastGroup = null;
+    items.forEach(function (it, i) {
+      if (q && norm(it.name).indexOf(q) === -1) return;
+      if (it.group !== lastGroup) {
+        var hd = document.createElement('li');
+        hd.className = 'rv-list-group';
+        hd.setAttribute('role', 'presentation');
+        hd.textContent = it.groupLabel;
+        el.list.appendChild(hd);
+        lastGroup = it.group;
+      }
+      var li = document.createElement('li');
+      li.setAttribute('role', 'option');
+      li.id = 'rv-opt-' + i;
+      li.dataset.index = i;
+      li.textContent = it.name;
+      if (reviewed[it.slug]) li.classList.add('rv-done');
+      if (i === current) li.classList.add('rv-current');
+      el.list.appendChild(li);
+      shown.push(li);
+    });
+    if (!shown.length) {
+      var none = document.createElement('li');
+      none.className = 'rv-list-empty';
+      none.textContent = 'No matches';
+      el.list.appendChild(none);
+    }
+    el.list.hidden = false;
+    el.search.setAttribute('aria-expanded', 'true');
+    active = -1;
+    var cur = el.list.querySelector('.rv-current');
+    if (cur && !q) el.list.scrollTop = cur.offsetTop - el.list.clientHeight / 2;
+  }
+  function highlight(n) {
+    if (!shown.length) return;
+    if (active >= 0 && shown[active]) shown[active].classList.remove('rv-active');
+    active = (n + shown.length) % shown.length;
+    shown[active].classList.add('rv-active');
+    shown[active].scrollIntoView({ block: 'nearest' });
+    el.search.setAttribute('aria-activedescendant', shown[active].id);
+  }
+  el.search.addEventListener('focus', function () { openList(el.search.value); });
+  el.search.addEventListener('input', function () { openList(el.search.value); });
+  el.search.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (el.list.hidden) openList(el.search.value); highlight(active + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (el.list.hidden) openList(el.search.value); highlight(active - 1); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      var pick = active >= 0 ? shown[active] : shown[0];
+      if (pick) { go(parseInt(pick.dataset.index, 10)); el.search.value = ''; el.search.blur(); }
+    } else if (e.key === 'Escape') { closeList(); el.search.blur(); }
+  });
+  el.list.addEventListener('mousedown', function (e) {
+    var li = e.target.closest('li[data-index]');
+    if (!li) return;
+    e.preventDefault();
+    go(parseInt(li.dataset.index, 10));
+    el.search.value = '';
+  });
+  el.search.addEventListener('blur', function () { setTimeout(closeList, 120); });
+  document.addEventListener('click', function (e) {
+    if (!el.list.contains(e.target) && e.target !== el.search) closeList();
+  });
+
+  el.done.addEventListener('change', function () {
+    var slug = items[current].slug;
+    if (el.done.checked) reviewed[slug] = true; else delete reviewed[slug];
+    save(KEY_DONE, JSON.stringify(Object.keys(reviewed).filter(function (k) { return reviewed[k]; })));
+    el.doneCount.textContent = 'Reviewed: ' + reviewedCount() + ' of ' + total;
+    el.stage.classList.toggle('rv-is-reviewed', !!reviewed[slug]);
+  });
+
+  render(false);
+
+  // The hash names the entry, and entry headings share that id, so undo the browser's anchor scroll.
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
+  window.addEventListener('load', function () { window.scrollTo(0, 0); });
+})();
 '''
     js = r'''
 (function(){
@@ -1463,6 +1821,7 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
 })();
 '''
     open(os.path.join(OUT, 'assets', 'point-buy.js'), 'w').write(point_buy_js)
+    open(os.path.join(OUT, 'assets', 'review.js'), 'w').write(review_js)
     open(os.path.join(OUT, '.nojekyll'), 'w').write('')
 
 if __name__ == '__main__':

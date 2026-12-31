@@ -7,4 +7,4 @@ Every homebrew change to the SRD 5.2.1 baseline is logged here, newest first.
 
 ## Changes
 
-_None yet._
+- 2026-12-31: Added Spell Review and Feat Review tool tabs.
