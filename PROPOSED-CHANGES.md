@@ -61,7 +61,6 @@ _No proposals yet._
 - **Mana pool:** Each caster has mana points equal to the total levels of the spell slots they would normally have. A 1st-level slot is 1 mana, a 2nd-level slot is 2 mana, and so on.
 - **Casting:** Casting a spell costs mana equal to its level, so a 1st-level spell costs 1 and a 4th-level spell costs 4. Cantrips cost 0.
 - **Max spell level:** A caster can only cast spells up to the highest slot level they would normally have.
-- **10th-level spells:** These are new. 9th-level spells unlock at level 17 and 10th-level spells at 19. The last two levels of the slot table are adjusted to add 10th-level slots.
 
 Full caster mana by character level (draft):
 
@@ -85,14 +84,13 @@ Full caster mana by character level (draft):
 | 16 | 8 | 62 |
 | 17 | 9 | 71 |
 | 18 | 9 | 76 |
-| 19 | 10 | 86 |
-| 20 | 10 | 96 |
+| 19 | 9 | 82 |
+| 20 | 9 | 89 |
 
-Levels 1–18 match the standard full-caster slot table. At 19 and 20, the usual extra 6th- and 7th-level slots are each replaced with a 10th-level slot (+10 mana apiece).
+All 20 levels match the standard full-caster slot table, with 9th level as the highest spell level.
 
 Open questions (flagged to revisit during class changes):
 - Should 6th-level and higher spells be limited to once each per long rest, like the slot table does now? Without a limit, a 17th-level caster could cast seven 9th-level spells.
-- Should levels 19 and 20 each add a 10th-level slot, or should level 20 keep its normal 7th-level slot (93 mana)?
 - How do half casters (Paladin, Ranger) and Warlocks convert?
 - Does mana refresh fully on a long rest, and does any of it come back on a short rest?
 - What happens to features that create or restore spell slots, such as Arcane Recovery, Font of Magic and Harness Divine Power?
