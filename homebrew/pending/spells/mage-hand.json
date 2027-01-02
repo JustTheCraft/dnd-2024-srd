@@ -1,6 +1,6 @@
 {
   "name": "Mage Hand",
-  "casting_time": "Action",
+  "casting_time": "1 minute",
   "range": "30 feet",
   "components": "V, S",
   "duration": "Instantaneous",
