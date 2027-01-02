@@ -1,0 +1,64 @@
+{
+  "add_features": [
+    {
+      "name": "Eldritch Blast",
+      "level": 1,
+      "description": [
+        "As a Magic action, you hurl a beam of crackling energy. Make a ranged spell attack against one creature or object within 120 feet. On a hit, the target takes 1d10 Force damage.",
+        "This feature creates two beams when you reach character level 5, three beams at character level 11, and four beams at character level 17. You can direct the beams at the same target or at different ones. Make a separate attack roll for each beam."
+      ]
+    }
+  ],
+  "replace_text": [
+    {
+      "heading": "Level 1: Pact Magic",
+      "find": "Eldritch Blast and Prestidigitation are recommended.",
+      "replace": "Prestidigitation is recommended."
+    },
+    {
+      "heading": "Agonizing Blast",
+      "find": "a Warlock Cantrip That Deals Damage",
+      "replace": "Eldritch Blast or a Warlock Cantrip That Deals Damage"
+    },
+    {
+      "heading": "Agonizing Blast",
+      "find": "Choose one of your known Warlock cantrips that deals damage. You can add your Charisma modifier to that spell’s damage rolls.",
+      "replace": "Choose your Eldritch Blast feature or one of your known Warlock cantrips that deals damage. You can add your Charisma modifier to the damage rolls of the chosen feature or spell."
+    },
+    {
+      "heading": "Agonizing Blast",
+      "find": "choose a different eligible cantrip.",
+      "replace": "choose a different eligible feature or cantrip."
+    },
+    {
+      "heading": "Eldritch Spear",
+      "find": "a Warlock Cantrip That Deals Damage",
+      "replace": "Eldritch Blast or a Warlock Cantrip That Deals Damage"
+    },
+    {
+      "heading": "Eldritch Spear",
+      "find": "Choose one of your known Warlock cantrips that deals damage and has a range of 10+ feet. When you cast that spell,",
+      "replace": "Choose your Eldritch Blast feature or one of your known Warlock cantrips that deals damage and has a range of 10+ feet. When you use Eldritch Blast or cast that spell,"
+    },
+    {
+      "heading": "Eldritch Spear",
+      "find": "choose a different eligible cantrip.",
+      "replace": "choose a different eligible feature or cantrip."
+    },
+    {
+      "heading": "Repelling Blast",
+      "find": "a Warlock Cantrip That Deals Damage via an Attack Roll",
+      "replace": "Eldritch Blast or a Warlock Cantrip That Deals Damage via an Attack Roll"
+    },
+    {
+      "heading": "Repelling Blast",
+      "find": "Choose one of your known Warlock cantrips that requires an attack roll. When you hit a Large or smaller creature with that cantrip,",
+      "replace": "Choose your Eldritch Blast feature or one of your known Warlock cantrips that requires an attack roll. When you hit a Large or smaller creature with the chosen feature or cantrip,"
+    },
+    {
+      "heading": "Repelling Blast",
+      "find": "choose a different eligible cantrip.",
+      "replace": "choose a different eligible feature or cantrip."
+    }
+  ]
+}

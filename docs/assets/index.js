@@ -61,7 +61,7 @@
       const text = val(r,k);
       if (k === 'name') {
         const href = '../' + r.url;
-        return '<td><a href="' + href + '">' + text.replace(/</g,'&lt;') + '</a></td>';
+        return '<td><a href="' + href + '">' + text.replace(/</g,'&lt;') + '</a>' + (r.homebrew ? ' <span class="homebrew-badge">Homebrew</span>' : '') + '</td>';
       }
       return '<td>' + text.replace(/</g,'&lt;') + '</td>';
     }).join('') + '</tr>').join('');

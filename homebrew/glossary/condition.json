@@ -1,0 +1,9 @@
+{
+  "name": "Condition",
+  "replace_text": [
+    {
+      "find": "The Exhaustion condition is an exception to that rule.",
+      "replace": "The Burning and Exhaustion conditions are exceptions to that rule."
+    }
+  ]
+}

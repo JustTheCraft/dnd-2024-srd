@@ -13,8 +13,9 @@
     for (const item of index) {
       const title = item.title.toLowerCase();
       const text = (item.text || '').toLowerCase();
-      if (title.includes(q) || text.includes(q)) {
-        hits.push({item, score: title === q ? 0 : title.includes(q) ? 1 : 2});
+      const alias = (item.alias || '').toLowerCase();
+      if (title.includes(q) || text.includes(q) || alias.includes(q)) {
+        hits.push({item, score: title === q ? 0 : (title.includes(q) || alias.includes(q)) ? 1 : 2});
       }
     }
     hits.sort((a,b) => a.score - b.score || a.item.title.localeCompare(b.item.title));
@@ -23,7 +24,7 @@
       const i = h.item;
       const pos = (i.text || '').toLowerCase().indexOf(q);
       const snip = pos >= 0 ? i.text.slice(Math.max(0,pos-60), pos+120) : (i.text || '').slice(0,140);
-      return '<li><a href="' + i.url + '"><strong>' + i.title.replace(/</g,'&lt;') + '</strong><br><small>' + i.section + ' — ' + snip.replace(/</g,'&lt;') + '</small></a></li>';
+      return '<li><a href="' + i.url + '"><strong>' + i.title.replace(/</g,'&lt;') + '</strong>' + (i.homebrew ? ' <span class="homebrew-badge">Homebrew</span>' : '') + '<br><small>' + i.section + ' — ' + snip.replace(/</g,'&lt;') + '</small></a></li>';
     }).join('');
   }
   input.addEventListener('input', run);

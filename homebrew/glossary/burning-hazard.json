@@ -1,0 +1,10 @@
+{
+  "name": "Burning [Hazard]",
+  "description": [
+    "A burning creature or object takes 1d4 Fire damage at the start of each of its turns. As an action, you can extinguish fire on yourself by giving yourself the Prone condition and rolling on the ground. The fire also goes out if it is doused, submerged, or suffocated.",
+    "***Burning Stacks.*** If a creature or object that is already burning is affected by Burning again, it gains a stack, written as Burning 2, Burning 3, and so on. A burning creature or object takes 1d4 Fire damage per stack at the start of each of its turns (for example, Burning 5 deals 5d4 Fire damage). Extinguishing the fire removes all stacks."
+  ],
+  "see_also": [
+    "Burning [Condition]"
+  ]
+}

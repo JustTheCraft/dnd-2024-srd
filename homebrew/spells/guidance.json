@@ -1,0 +1,16 @@
+{
+  "name": "Guidance",
+  "level": 0,
+  "school": "Divination",
+  "classes": [
+    "Cleric",
+    "Druid"
+  ],
+  "casting_time": "Reaction, which you take when you or a creature you can see within range makes an ability check",
+  "range": "30 feet",
+  "components": "V, S",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "description": "You grant a flash of divine insight. The creature adds 1 to the triggering ability check.",
+  "higher_levels": "The bonus increases when you reach character levels 5 (+2), 11 (+3), and 17 (+4)."
+}

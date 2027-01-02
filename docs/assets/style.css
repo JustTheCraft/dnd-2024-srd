@@ -90,6 +90,10 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
 .rv-nav-bottom { display:flex; justify-content:space-between; align-items:center; gap:.6rem; margin:.8rem 0 0; }
 .rv-nav-bottom button { font-size:1.05rem; padding:.5rem 1rem; }
 .rv-pos { font-weight:600; text-align:center; }
+.homebrew-badge { display:inline-block; border:1px solid var(--line); border-radius:4px; padding:0 .35em; color:var(--muted); font-size:.72rem; font-weight:500; line-height:1.5; vertical-align:middle; white-space:nowrap; }
+.homebrew-note { font-size:.88rem; color:var(--muted); }
+.original-srd { margin-top:1.6rem; padding:.7rem 1rem; border:1px solid var(--line); border-radius:6px; color:var(--muted); }
+.original-srd summary { cursor:pointer; font-weight:600; }
 @media (max-width: 700px) {
   .rv-stage { grid-template-columns:minmax(0,1fr); }
   .rv-stage > .rv-arrow { display:none; }

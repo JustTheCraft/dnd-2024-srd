@@ -10,6 +10,20 @@
     root.setAttribute('data-theme', next);
     localStorage.setItem('theme', next);
   };
+  function openOriginal() {
+    if (location.hash === '#original-srd') {
+      const original = document.getElementById('original-srd');
+      if (original) { original.open = true; original.scrollIntoView({block:'start'}); }
+    }
+  }
+  document.querySelectorAll('a.homebrew-original-link').forEach(function (link) {
+    link.addEventListener('click', function () {
+      const original = document.getElementById('original-srd');
+      if (original) original.open = true;
+    });
+  });
+  window.addEventListener('hashchange', openOriginal);
+  openOriginal();
   const n = document.getElementById('nav-toggle');
   if (n) n.onclick = () => document.getElementById('sidenav').classList.toggle('open');
 })();

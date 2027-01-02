@@ -1,0 +1,19 @@
+{
+  "level": 0,
+  "school": "Illusion",
+  "classes": [
+    "Bard",
+    "Sorcerer",
+    "Wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "components": "V, S, M (a bit of phosphorus)",
+  "duration": "1 minute",
+  "concentration": false,
+  "description": [
+    "You create one torch-size light within range, making it appear as a torch, lantern, or glowing orb that hovers for the duration. The light sheds Dim Light in a 5-foot radius.",
+    "Once on each of your turns, without using an action, you can move the light up to 30 feet to a space within range. The light must stay within 30 feet of you; if it is ever farther away from you than that, it vanishes. A light also vanishes if it exceeds the spell's range."
+  ],
+  "higher_levels": "The spell creates more lights, and each light's Dim Light radius grows, when you reach character levels 5 (two lights, 10-foot radius), 11 (three lights, 15-foot radius), and 17 (four lights, 20-foot radius). When you move the lights, you move all of them, once per turn. The first light must stay within 30 feet of you, and each additional light must stay within 30 feet of another light created by this spell, or it vanishes."
+}

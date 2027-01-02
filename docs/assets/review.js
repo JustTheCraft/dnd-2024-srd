@@ -8,6 +8,14 @@
   var KEY_DONE = cfg.storageKey + ':reviewed';
   var bySlug = {};
   items.forEach(function (it, i) { bySlug[it.slug] = i; });
+  Object.keys(cfg.aliases || {}).forEach(function (old) {
+    var target = cfg.aliases[old];
+    if (!(old in bySlug) && target in bySlug) bySlug[old] = bySlug[target];
+  });
+  Object.keys(cfg.removed || {}).forEach(function (old) {
+    var target = cfg.removed[old];
+    if (!(old in bySlug) && target in bySlug) bySlug[old] = bySlug[target];
+  });
 
   var groups = [];
   var groupIndex = {};
@@ -43,7 +51,10 @@
   var reviewed = {};
   try {
     var arr = JSON.parse(load(KEY_DONE, '[]'));
-    if (Array.isArray(arr)) arr.forEach(function (s) { if (s in bySlug) reviewed[s] = true; });
+    if (Array.isArray(arr)) arr.forEach(function (s) {
+      if (s in (cfg.removed || {})) return;
+      if (s in bySlug) reviewed[items[bySlug[s]].slug] = true;
+    });
   } catch (e) { reviewed = {}; }
 
   function hashSlug() {
@@ -107,6 +118,17 @@
     render(scroll !== false);
     closeList();
   }
+
+  el.content.addEventListener('click', function (e) {
+    var link = e.target.closest ? e.target.closest('a.homebrew-original-link') : null;
+    if (!link) return;
+    var original = el.content.querySelector('#original-srd');
+    if (original) {
+      e.preventDefault();
+      original.open = true;
+      original.scrollIntoView({block:'start'});
+    }
+  });
 
   el.prev.forEach(function (b) { if (b) b.addEventListener('click', function () { go(current - 1); }); });
   el.next.forEach(function (b) { if (b) b.addEventListener('click', function () { go(current + 1); }); });

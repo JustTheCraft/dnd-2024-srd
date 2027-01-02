@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Generate the static SRD 5.2.1 reference site from source/blocks.json."""
 import json, re, html, os, shutil
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import homebrew
+import homebrew_classes
+import homebrew_glossary
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,6 +28,8 @@ def runs_text(runs):
     return ''.join(r[0] for r in runs)
 
 def block_text(b):
+    if b['type'] == 'related':
+        return 'See also ' + ', '.join(x['text'] for x in b['links']) + '.'
     if b['type'] in ('p', 'li', 'ol'):
         return runs_text(b['runs'])
     if b['type'] == 'heading':
@@ -178,6 +185,8 @@ def render_table(b, linker, self_url):
             for c in cells:
                 cls = ' class="num"' if re.fullmatch(r'[+\-−]?\d[\d,.]*|—|–|-', c['text'] or '') else ''
                 txt = linker.link(c['text'], self_url) if c['text'] else ''
+                if c.get('homebrew'):
+                    txt += ' ' + homebrew.BADGE
                 out.append(f'<td{cls}>{txt}</td>')
             out.append('</tr>')
         i += 1
@@ -208,7 +217,20 @@ def render_blocks(blocks, linker, self_url, heading_ids):
             continue
         close_list()
         if t == 'p':
-            out.append(f'<p>{render_runs(b["runs"], linker, self_url)}</p>')
+            active_linker = linker
+            if linker and b.get('link_overrides'):
+                entries = dict(linker.entries)
+                for name, url in b['link_overrides'].items():
+                    entries[name] = {'url': url, 'kind': 'glossary'}
+                active_linker = Linker(entries)
+                active_linker.ambiguous = linker.ambiguous
+            out.append(f'<p>{render_runs(b["runs"], active_linker, self_url)}</p>')
+        elif t == 'related':
+            links = ', '.join(
+                f'<a class="xref" href="{esc(rel(self_url, x["url"]))}">{esc(x["text"])}</a>'
+                for x in b['links']
+            )
+            out.append(f'<p class="see-also"><em>See also</em> {links}.</p>')
         elif t == 'heading':
             lvl = b['level']
             hid = heading_ids.get(id(b), slugify(b['text']))
@@ -220,6 +242,14 @@ def render_blocks(blocks, linker, self_url, heading_ids):
                 out.append(f'<h3 id="{hid}">{esc(b["text"])}</h3>')
             else:
                 tag = {1: 'h1', 2: 'h2', 3: 'h3', 4: 'h4', 5: 'h5'}.get(lvl, 'h4')
+                badge = homebrew.BADGE if b.get('homebrew_feature') else ''
+                heading_text = esc(b['text'])
+                if b.get('link_to'):
+                    heading_text = f'<a class="xref" href="{esc(rel(self_url, b["link_to"]))}">{heading_text}</a>'
+                if badge or b.get('link_to'):
+                    suffix = ' ' + badge if badge else ''
+                    out.append(f'<{tag} id="{hid}">{heading_text}{suffix}</{tag}>')
+                    continue
                 out.append(f'<{tag} id="{hid}">{esc(b["text"])}</{tag}>')
         elif t == 'table':
             out.append(render_table(b, linker, self_url))
@@ -252,7 +282,9 @@ class Linker:
             name = m.group(1)
             target = self.entries[name]
             out.append(esc(text[pos:m.start()]))
-            if target['url'].split('#')[0] == self_url.split('#')[0]:
+            if target.get('kind') == 'class-feature' and target['url'].split('#')[0] == self_url.split('#')[0]:
+                out.append(f'<a class="xref" href="{esc(rel(self_url, target["url"]))}">{esc(name)}</a>')
+            elif target['url'].split('#')[0] == self_url.split('#')[0]:
                 out.append(esc(name))
             elif target['url'].split('#')[0] == self_url.split('#')[0] and target['url'] == self_url:
                 out.append(esc(name))
@@ -301,6 +333,9 @@ def acceptable_name(name, kind):
     if not name[0].isupper():
         return False
     return True
+
+def homebrew_badge(p):
+    return ' ' + homebrew.BADGE if p.get('homebrew') else ''
 
 def main():
     blocks = load_blocks()
@@ -534,6 +569,11 @@ def main():
         target['blocks'].append(b)
         idx += 1
 
+    # Apply homebrew overrides before building links, indexes, or search.
+    hb = homebrew.apply(ROOT, pages, entry_index, section_pages, block_text, slugify)
+    homebrew_classes.apply(ROOT, pages, hb, block_text, slugify)
+    homebrew_glossary.apply(ROOT, pages, entry_index, section_pages, hb, block_text, slugify)
+
     # Build link index
     entries = {}
     ambiguous = {}
@@ -605,6 +645,38 @@ def main():
             plural = name[:-1] + 'ies' if name.endswith('y') and name[-2:-1] not in 'aeiou' else name + 's'
             if plural not in entries:
                 entries[plural] = dict(target)
+    # Old names in the SRD still lead to the renamed spell.
+    for r in hb['renamed']:
+        old, new = r['old'], r['new']
+        if new in ambiguous:
+            ambiguous[old] = {'url': r['new_path'], 'kind': 'spell'}
+        if acceptable_name(old, 'spell'):
+            entries[old] = {'url': r['new_path'], 'kind': 'spell'}
+        elif acceptable_name(new, 'spell'):
+            # A renamed spell previously suppressed as a common word.
+            ambiguous[old] = {'url': r['new_path'], 'kind': 'spell'}
+    for f in hb['features']:
+        for name in [f['name']] + f['aliases']:
+            if ambiguous.get(name, {}).get('kind') == 'spell':
+                del ambiguous[name]
+            entries[name] = {'url': f['url'], 'kind': 'class-feature'}
+    for g in hb['glossary']:
+        if not g['new']:
+            continue
+        name = g['base']
+        if g['condition']:
+            ambiguous.pop(name, None)
+            entries[name] = {'url': g['url'], 'kind': 'condition'}
+            entries[g['name']] = {'url': g['url'], 'kind': 'condition'}
+        elif acceptable_name(name, 'glossary') and name not in entries:
+            entries[name] = {'url': g['url'], 'kind': 'glossary'}
+    if hb['glossary']:
+        for p in entry_index:
+            if p.get('entry_kind') == 'glossary' and p.get('homebrew'):
+                entries[p['title']] = {
+                    'url': p['path'],
+                    'kind': 'condition' if p['title'].endswith('[Condition]') else 'glossary',
+                }
     linker = Linker(entries)
     linker.ambiguous = ambiguous
 
@@ -651,6 +723,12 @@ def main():
                 meta['duration'] = grab('Duration', 'ZZZ')
                 meta['ritual'] = 'Ritual' in meta['casting']
                 meta['concentration'] = meta['duration'].startswith('Concentration')
+            if p.get('homebrew'):
+                h = p['homebrew']['meta']
+                for key in ('name', 'level', 'school', 'classes', 'range', 'components', 'duration', 'ritual', 'concentration'):
+                    meta[key] = h[key]
+                meta['casting'] = h['casting_time']
+                meta['homebrew'] = True
             spells.append(meta)
         elif p['entry_kind'] == 'feat':
             first = paras[0] if paras else ''
@@ -799,23 +877,111 @@ def main():
     for p in pages:
         toc, ids = toc_for(p)
         body = render_blocks(p['blocks'], linker, p['path'], ids)
+        if p.get('homebrew'):
+            h = p['homebrew']
+            if h.get('glossary'):
+                original = h['original_blocks']
+            else:
+                original = homebrew.readable_original(p, block_text)
+            original_ids = {}
+            def collect(bs):
+                for b in bs:
+                    if b['type'] == 'heading':
+                        original_ids[id(b)] = 'original-srd-' + str(len(original_ids) + 1)
+                    elif b['type'] == 'sidebar':
+                        collect(b['blocks'])
+            collect(original)
+            original_html = render_blocks(original, None, p['path'], original_ids)
+            label = 'Changed from SRD'
+            if h['original_title'] != p['title']:
+                label += ' — originally ' + esc(h['original_title'])
+            note = (
+                '<p class="homebrew-note">' + homebrew.BADGE + ' '
+                + '<a class="homebrew-original-link" href="' + esc(os.path.basename(p['path'])) + '#original-srd">'
+                + label + '</a></p>'
+            )
+            if h.get('new'):
+                note = '<p class="homebrew-note">' + homebrew.BADGE + ' Added to the SRD</p>'
+            body = re.sub(r'(</h\d>)', lambda m: m.group(1) + '\n' + note, body, count=1)
+            if not h.get('new'):
+              body += (
+                '<details class="original-srd" id="original-srd">'
+                '<summary>Original SRD version</summary>'
+                + original_html + '</details>'
+              )
         # child links on chapter pages
         if p['kind'] == 'chapter':
             kids = [q for q in section_pages[p['slug']] if q is not p and q['kind'] == 'section']
             if kids:
-                body += '<h2>Sections</h2><ul class="cards">' + ''.join(f'<li><a href="{rel(p["path"], q["path"])}">{esc(q["title"])}</a></li>' for q in kids) + '</ul>'
+                body += '<h2>Sections</h2><ul class="cards">' + ''.join(f'<li><a href="{rel(p["path"], q["path"])}">{esc(q["title"])}</a>{homebrew_badge(q)}</li>' for q in kids) + '</ul>'
             ents = [q for q in section_pages[p['slug']] if q['kind'] not in ('section', 'chapter')]
             if ents and p['slug'] in ('spells', 'feats', 'magic-items', 'monsters', 'rules-glossary', 'character-origins'):
-                body += '<h2>Entries</h2><ul class="entry-list">' + ''.join(f'<li><a href="{rel(p["path"], q["path"])}">{esc(q["title"])}</a></li>' for q in ents) + '</ul>'
+                body += '<h2>Entries</h2><ul class="entry-list">' + ''.join(f'<li><a href="{rel(p["path"], q["path"])}">{esc(q["title"])}</a>{homebrew_badge(q)}</li>' for q in ents) + '</ul>'
         if p['kind'] == 'section':
             # entries that belong under this section: those whose crumbs include this path
             ents = [q for q in pages if q.get('parent') is p and q['kind'] not in ('section', 'chapter')]
             if ents:
-                body += '<h2>Entries</h2><ul class="entry-list">' + ''.join(f'<li><a href="{rel(p["path"], q["path"])}">{esc(q["title"])}</a></li>' for q in ents) + '</ul>'
+                body += '<h2>Entries</h2><ul class="entry-list">' + ''.join(f'<li><a href="{rel(p["path"], q["path"])}">{esc(q["title"])}</a>{homebrew_badge(q)}</li>' for q in ents) + '</ul>'
+        if p.get('homebrew_changes'):
+            for ci, change in enumerate(p['homebrew_changes'], 1):
+                original = change['original']
+                oids = {}
+                def collect_original(bs):
+                    for b in bs:
+                        if b['type'] == 'heading':
+                            oids[id(b)] = f'original-class-{ci}-{len(oids) + 1}'
+                        elif b['type'] == 'sidebar':
+                            collect_original(b['blocks'])
+                collect_original(original)
+                body += (
+                    f'<details class="original-srd" id="original-class-{ci}">'
+                    f'<summary>Original SRD version — {esc(change["heading"])}</summary>'
+                    + render_blocks(original, None, p['path'], oids) + '</details>'
+                )
+        if hb.get('conditions') and p['path'] == 'rules-glossary/rules-definitions.html':
+            body += (
+                '<h2 id="conditions">Conditions</h2><ul class="entry-list">'
+                + ''.join(
+                    f'<li><a href="{esc(rel(p["path"], c["url"]))}">{esc(c["name"])}</a>{homebrew_badge(c)}</li>'
+                    for c in hb['conditions']
+                )
+                + '</ul>'
+            )
         html_out = page_shell(p['path'], p['title'], p['crumbs'], toc + body)
         dest = os.path.join(OUT, p['path'])
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         open(dest, 'w').write(html_out)
+
+    for old_path, new_path in hb['redirects']:
+        dest_path, sep, frag = new_path.partition('#')
+        target = next(p for p in pages if p['path'] == dest_path)
+        title = hb.get('redirect_titles', {}).get(old_path, target['title'])
+        relative = os.path.relpath(dest_path, os.path.dirname(old_path) or '.').replace(os.sep, '/')
+        href = esc(relative + (sep + frag if sep else ''))
+        redirect = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)} · SRD 5.2.1</title>
+<meta http-equiv="refresh" content="0; url={href}">
+<link rel="canonical" href="{href}">
+</head>
+<body>
+<p>This spell has moved to <a href="{href}">{esc(title)}</a>.</p>
+</body>
+</html>
+"""
+        with open(os.path.join(OUT, old_path), 'w') as f:
+            f.write(redirect)
+
+    for d in hb['deleted']:
+        if d.get('redirect'):
+            continue
+        body = (f'<h1>{esc(d["name"])}</h1><p>This spell has been removed from this homebrew version.</p>'
+                '<p><a href="index.html">Browse the spell index</a></p>')
+        with open(os.path.join(OUT, d['path']), 'w') as f:
+            f.write(page_shell(d['path'], d['name'], [('Home', 'index.html'), ('Spells', 'spells/index.html')], body))
 
     # indexes
     def write_index(path, title, data, columns, filters, crumbs):
@@ -835,7 +1001,7 @@ def main():
                 f.write(old)
             overview = f'<p class="section-link"><a href="overview.html">{esc(title)} chapter contents and sections</a></p>'
         fallback = '<noscript><ul>' + ''.join(
-            f'<li><a href="{rel(path, row["url"])}">{esc(row["name"])}</a></li>' for row in data
+            f'<li><a href="{rel(path, row["url"])}">{esc(row["name"])}</a>{homebrew_badge(row)}</li>' for row in data
         ) + '</ul></noscript>'
         body = f"""<h1>{esc(title)}</h1>
 {overview}
@@ -1014,7 +1180,13 @@ def main():
             raise RuntimeError('review: could not extract body of ' + url)
         # Drop the entry heading's id: it equals the slug used in the review URL hash,
         # and a matching id would make the browser scroll down to that heading.
-        return re.sub(r'^<h\d id="[^"]*">', lambda mm: '<' + mm.group(0)[1:].split(' ')[0] + '>', m.group(1), count=1)
+        body = m.group(1)
+        body = re.sub(
+            r'(<a class="homebrew-original-link" href=")[^"]+(")',
+            lambda mm: mm.group(1) + esc(rel('tools/spell-review.html', url)) + '#original-srd' + mm.group(2),
+            body,
+        )
+        return re.sub(r'^<h\d id="[^"]*">', lambda mm: '<' + mm.group(0)[1:].split(' ')[0] + '>', body, count=1)
 
     def review_sort_name(name):
         return name.lower().replace('’', '').replace("'", '')
@@ -1042,6 +1214,23 @@ def main():
 
     def write_review(kind, title, noun, items, group_word, intro):
         cfg = {'kind': kind, 'title': title, 'storageKey': 'srd-' + kind + '-review', 'items': items}
+        if kind == 'spell' and (hb['renamed'] or hb['deleted']):
+            aliases = {}
+            removed = {}
+            for r in hb['renamed']:
+                old = os.path.basename(r['old_path'])[:-5]
+                new = os.path.basename(r['new_path'])[:-5]
+                if old != new:
+                    aliases[old] = new
+            for d in hb['deleted']:
+                old = os.path.basename(d['path'])[:-5]
+                key = (int(d['level']), review_sort_name(d['name']))
+                following = [x for x in review_spells if (int(x['level']), review_sort_name(x['name'])) >= key]
+                target = following[0] if following else (review_spells[-1] if review_spells else None)
+                if target:
+                    removed[old] = os.path.basename(target['url'])[:-5]
+            cfg['aliases'] = aliases
+            cfg['removed'] = removed
         data_js = 'window.SRD_REVIEW = ' + json.dumps(cfg, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') + ';\n'
         open(os.path.join(OUT, 'assets', kind + '-review-data.js'), 'w').write(data_js)
         path = 'tools/' + kind + '-review.html'
@@ -1088,7 +1277,16 @@ def main():
     for p in pages:
         text = ' '.join(block_text(b) for b in p['blocks'])
         text = re.sub(r'\s+', ' ', text).strip()
-        sindex.append({'title': p['title'], 'url': p['path'], 'section': p['section'], 'text': text[:4000]})
+        item = {'title': p['title'], 'url': p['path'], 'section': p['section'], 'text': text[:4000]}
+        if p.get('homebrew'):
+            item['homebrew'] = True
+            if p['homebrew']['original_title'] != p['title']:
+                item['alias'] = p['homebrew']['original_title']
+        sindex.append(item)
+    for f in hb['features']:
+        sindex.append({'title': f['name'], 'url': f['url'], 'section': 'Classes',
+                       'text': f['class'] + ' — ' + f['title'] + '. ' + f['text'],
+                       'homebrew': True})
     os.makedirs(os.path.join(OUT, 'assets'), exist_ok=True)
     sindex.append({'title': 'Point Buy Calculator', 'url': 'tools/point-buy.html', 'section': 'Tools', 'text': '2024 D&D 5e SRD 5.2.1 ability score point buy calculator 27 points scores 8 to 15 background ability score increase +2/+1 +1/+1/+1 Acolyte Criminal Sage Soldier'})
     sindex.append({'title': 'Spell Review', 'url': 'tools/spell-review.html', 'section': 'Tools', 'text': 'Spell review tool step through every spell one at a time cantrips by level alphabetical previous next arrows jump resume reviewed progress homebrew changes'})
@@ -1209,6 +1407,10 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
 .rv-nav-bottom { display:flex; justify-content:space-between; align-items:center; gap:.6rem; margin:.8rem 0 0; }
 .rv-nav-bottom button { font-size:1.05rem; padding:.5rem 1rem; }
 .rv-pos { font-weight:600; text-align:center; }
+.homebrew-badge { display:inline-block; border:1px solid var(--line); border-radius:4px; padding:0 .35em; color:var(--muted); font-size:.72rem; font-weight:500; line-height:1.5; vertical-align:middle; white-space:nowrap; }
+.homebrew-note { font-size:.88rem; color:var(--muted); }
+.original-srd { margin-top:1.6rem; padding:.7rem 1rem; border:1px solid var(--line); border-radius:6px; color:var(--muted); }
+.original-srd summary { cursor:pointer; font-weight:600; }
 @media (max-width: 700px) {
   .rv-stage { grid-template-columns:minmax(0,1fr); }
   .rv-stage > .rv-arrow { display:none; }
@@ -1230,6 +1432,14 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
   var KEY_DONE = cfg.storageKey + ':reviewed';
   var bySlug = {};
   items.forEach(function (it, i) { bySlug[it.slug] = i; });
+  Object.keys(cfg.aliases || {}).forEach(function (old) {
+    var target = cfg.aliases[old];
+    if (!(old in bySlug) && target in bySlug) bySlug[old] = bySlug[target];
+  });
+  Object.keys(cfg.removed || {}).forEach(function (old) {
+    var target = cfg.removed[old];
+    if (!(old in bySlug) && target in bySlug) bySlug[old] = bySlug[target];
+  });
 
   var groups = [];
   var groupIndex = {};
@@ -1265,7 +1475,10 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
   var reviewed = {};
   try {
     var arr = JSON.parse(load(KEY_DONE, '[]'));
-    if (Array.isArray(arr)) arr.forEach(function (s) { if (s in bySlug) reviewed[s] = true; });
+    if (Array.isArray(arr)) arr.forEach(function (s) {
+      if (s in (cfg.removed || {})) return;
+      if (s in bySlug) reviewed[items[bySlug[s]].slug] = true;
+    });
   } catch (e) { reviewed = {}; }
 
   function hashSlug() {
@@ -1329,6 +1542,17 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
     render(scroll !== false);
     closeList();
   }
+
+  el.content.addEventListener('click', function (e) {
+    var link = e.target.closest ? e.target.closest('a.homebrew-original-link') : null;
+    if (!link) return;
+    var original = el.content.querySelector('#original-srd');
+    if (original) {
+      e.preventDefault();
+      original.open = true;
+      original.scrollIntoView({block:'start'});
+    }
+  });
 
   el.prev.forEach(function (b) { if (b) b.addEventListener('click', function () { go(current - 1); }); });
   el.next.forEach(function (b) { if (b) b.addEventListener('click', function () { go(current + 1); }); });
@@ -1464,6 +1688,20 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
     root.setAttribute('data-theme', next);
     localStorage.setItem('theme', next);
   };
+  function openOriginal() {
+    if (location.hash === '#original-srd') {
+      const original = document.getElementById('original-srd');
+      if (original) { original.open = true; original.scrollIntoView({block:'start'}); }
+    }
+  }
+  document.querySelectorAll('a.homebrew-original-link').forEach(function (link) {
+    link.addEventListener('click', function () {
+      const original = document.getElementById('original-srd');
+      if (original) original.open = true;
+    });
+  });
+  window.addEventListener('hashchange', openOriginal);
+  openOriginal();
   const n = document.getElementById('nav-toggle');
   if (n) n.onclick = () => document.getElementById('sidenav').classList.toggle('open');
 })();
@@ -1531,7 +1769,7 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
       const text = val(r,k);
       if (k === 'name') {
         const href = '../' + r.url;
-        return '<td><a href="' + href + '">' + text.replace(/</g,'&lt;') + '</a></td>';
+        return '<td><a href="' + href + '">' + text.replace(/</g,'&lt;') + '</a>' + (r.homebrew ? ' <span class="homebrew-badge">Homebrew</span>' : '') + '</td>';
       }
       return '<td>' + text.replace(/</g,'&lt;') + '</td>';
     }).join('') + '</tr>').join('');
@@ -1572,8 +1810,9 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
     for (const item of index) {
       const title = item.title.toLowerCase();
       const text = (item.text || '').toLowerCase();
-      if (title.includes(q) || text.includes(q)) {
-        hits.push({item, score: title === q ? 0 : title.includes(q) ? 1 : 2});
+      const alias = (item.alias || '').toLowerCase();
+      if (title.includes(q) || text.includes(q) || alias.includes(q)) {
+        hits.push({item, score: title === q ? 0 : (title.includes(q) || alias.includes(q)) ? 1 : 2});
       }
     }
     hits.sort((a,b) => a.score - b.score || a.item.title.localeCompare(b.item.title));
@@ -1582,7 +1821,7 @@ footer { border-top:1px solid var(--line); padding:.8rem 1rem 1.4rem; color:var(
       const i = h.item;
       const pos = (i.text || '').toLowerCase().indexOf(q);
       const snip = pos >= 0 ? i.text.slice(Math.max(0,pos-60), pos+120) : (i.text || '').slice(0,140);
-      return '<li><a href="' + i.url + '"><strong>' + i.title.replace(/</g,'&lt;') + '</strong><br><small>' + i.section + ' — ' + snip.replace(/</g,'&lt;') + '</small></a></li>';
+      return '<li><a href="' + i.url + '"><strong>' + i.title.replace(/</g,'&lt;') + '</strong>' + (i.homebrew ? ' <span class="homebrew-badge">Homebrew</span>' : '') + '<br><small>' + i.section + ' — ' + snip.replace(/</g,'&lt;') + '</small></a></li>';
     }).join('');
   }
   input.addEventListener('input', run);
