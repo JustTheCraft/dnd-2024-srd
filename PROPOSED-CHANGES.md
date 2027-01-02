@@ -12,22 +12,7 @@ _No proposals yet._
 
 ## Character Creation & Ability Scores
 
-### Renamed ability scores (proposed Dec 30, 2026)
-The game keeps six abilities, but renames and refocuses them:
-
-| SRD ability | New ability |
-|---|---|
-| Strength | Might |
-| Dexterity | Agility |
-| Constitution | Endurance |
-| Intelligence | Arcana |
-| Wisdom | Faith |
-| Charisma | Presence |
-
-- Why: a general "how smart you are" stat is hard to show in actual play, so Intelligence becomes Arcana, a stat for magical aptitude.
-- The Arcana skill is removed. Magical knowledge and proficiency are now covered by the Arcana ability itself.
-- To-do: every skill needs to be reassigned or redesigned for the new abilities. That includes where Intelligence's old skills (History, Investigation, Nature, Religion) and Wisdom's old skills (Perception, Insight, Survival, Medicine, Animal Handling) end up.
-- Flag: which ability each class uses for spellcasting and mana under the new names.
+_No proposals yet._
 
 ## Classes & Subclasses
 
