@@ -1,0 +1,10 @@
+{
+  "name": "Mage Hand",
+  "casting_time": "Action",
+  "range": "30 feet",
+  "components": "V, S",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "description": "A spectral, floating hand appears at a point you choose within range. The hand lasts until it is dispelled or destroyed. It has AC equal to your spell save DC and 1 Hit Point. The hand vanishes if it is ever more than 30 feet away from you or if you cast this spell again.\n\nWhen you cast the spell, you can use the hand to manipulate an object, open an unlocked door or container, stow or retrieve an item from an open container, or pour the contents out of a vial. As a Bonus Action on your later turns, you can control the hand thus again. As part of that Bonus Action, you can move the hand up to 30 feet. The hand can't attack, activate magic items, or carry more than 10 pounds.",
+  "higher_levels": "The hand improves when you reach character levels 5, 11, and 17.\n\nLevel 5. The hand can be up to 45 feet away from you and can carry up to 15 pounds. As a Bonus Action, you can also command the hand to make an attack using your spell attack modifier, either with a weapon it is holding or with an Unarmed Strike that deals 1 Bludgeoning damage.\n\nLevel 11. The hand can be up to 60 feet away from you and can carry up to 20 pounds. As a Bonus Action, you can also command the hand to activate a magic item it is holding.\n\nLevel 17. You can have two hands at once. Casting the spell again while you have two hands makes the older one vanish. You can control both hands with the same Bonus Action."
+}
